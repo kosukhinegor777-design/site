@@ -1,244 +1,456 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<meta name="color-scheme" content="dark">
-<title>Добрый Максим</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Cpath d='M4 32Q32 8 60 32Q32 56 4 32Z' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23000'/%3E%3Ccircle cx='28' cy='28' r='2' fill='%23fff'/%3E%3C/svg%3E">
-<style>
-/* ============================================================
-   СТРОГО ЧЁРНО-БЕЛОЕ: только #000, #FFF и оттенки серого.
-   Экран 1 — глаз на 100vw×100vh. Ниже — досье с плавным
-   вылетом текста при скролле (без полос HP/МАНА/СПОКОЙСТВИЕ).
-   ============================================================ */
-:root{
-  --bg:#000000; --ink:#ffffff;
-  --hi:#e6e6e6; --mid:#b9b9b9; --dim:#8a8a8a;
-  --faint:#5c5c5c; --line:#2b2b2b; --panel:#0a0a0a;
-}
-*{margin:0;padding:0;box-sizing:border-box}
-html{
-  scroll-behavior:smooth;
-  scrollbar-color:#3d3d3d #000;
-  scrollbar-width:thin;
-}
-::-webkit-scrollbar{width:10px}
-::-webkit-scrollbar-track{background:#000;border-left:1px solid #1c1c1c}
-::-webkit-scrollbar-thumb{background:#3a3a3a;border:2px solid #000}
-::-webkit-scrollbar-thumb:hover{background:#6f6f6f}
-::selection{background:#fff;color:#000}
-html,body{background:var(--bg)}
-body{
-  color:var(--mid);
-  font-family:"Courier New",Courier,monospace;
-  overflow-x:hidden;
-  -webkit-tap-highlight-color:transparent;
-}
-a{color:var(--dim)}
-a:focus-visible{outline:1px dashed #8a8a8a;outline-offset:3px}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Добрый Максим</title>
+  <style>
+    /* Строгая чёрно-белая стилистика: #000000, #FFFFFF и оттенки серого */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-/* ---------- ЭКРАН 1: ГЛАЗ ---------- */
-#hero{position:relative;height:100vh;height:100svh;overflow:hidden;cursor:crosshair}
-#eye{position:absolute;inset:0;display:block;touch-action:none}
-.scanlines,.vignette,.flicker{position:absolute;inset:0;pointer-events:none}
-.band{position:absolute;left:0;right:0;top:0;height:24vh;pointer-events:none}
-.scanlines{background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px);z-index:2}
-.band{
-  background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.05) 45%,
-    rgba(255,255,255,.09) 50%,rgba(255,255,255,.05) 55%,rgba(255,255,255,0));
-  animation:sweep 8s linear infinite;z-index:3;
-}
-.vignette{background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 46%,rgba(0,0,0,.5) 82%,rgba(0,0,0,.88) 100%);z-index:4}
-.flicker{background:#fff;opacity:0;animation:flick 5.3s steps(1,end) infinite;z-index:5}
-@keyframes sweep{from{transform:translateY(-30vh)}to{transform:translateY(130vh)}}
-@keyframes flick{
-  0%,100%{opacity:0}7%{opacity:.02}7.5%{opacity:0}23%{opacity:.035}23.6%{opacity:0}
-  54%{opacity:.015}54.4%{opacity:0}71%{opacity:.045}71.5%{opacity:0}86%{opacity:.02}86.4%{opacity:0}
-}
-/* Подсказка «листай вниз» */
-.hint{
-  position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));
-  transform:translateX(-50%);z-index:6;text-decoration:none;
-  display:flex;flex-direction:column;align-items:center;gap:8px;
-  color:#7d7d7d;font-size:11px;letter-spacing:.42em;text-indent:.42em;
-  transition:opacity .6s ease,transform .6s ease;
-}
-.hint .chev{font-size:15px;letter-spacing:0;text-indent:0;animation:chev 1.8s ease-in-out infinite}
-.hint:hover{color:#fff}
-.hint.hide{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(12px)}
-@keyframes chev{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(7px);opacity:1}}
-.static-eye{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a8a8a;font-size:clamp(8px,1.5vw,15px);line-height:1.15;z-index:1}
+    html {
+      scroll-behavior: smooth;
+      background-color: #000000;
+      scrollbar-color: #3d3d3d #000000;
+      scrollbar-width: thin;
+    }
 
-/* ---------- ОБЩАЯ ПЛЁНКА ПОВЕРХ ВСЕЙ СТРАНИЦЫ ---------- */
-.global-scan{
-  position:fixed;inset:0;pointer-events:none;z-index:60;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 3px,rgba(0,0,0,.06) 3px 4px);
-}
+    ::-webkit-scrollbar { width: 10px; }
+    ::-webkit-scrollbar-track { background: #000000; border-left: 1px solid #1c1c1c; }
+    ::-webkit-scrollbar-thumb { background: #3a3a3a; border: 2px solid #000000; }
+    ::-webkit-scrollbar-thumb:hover { background: #6f6f6f; }
+    ::selection { background: #ffffff; color: #000000; }
 
-/* ---------- ЭКРАН 2: ДОСЬЕ ---------- */
-main{max-width:940px;margin:0 auto;padding:clamp(70px,11vh,130px) 24px 70px}
-.bridge{
-  text-align:center;color:#6d6d6d;font-size:13px;letter-spacing:.14em;
-  margin-bottom:clamp(56px,9vh,96px);animation:bridgeFlick 6s steps(1,end) infinite;
-}
-@keyframes bridgeFlick{0%,100%{opacity:1}31%{opacity:.45}31.8%{opacity:1}64%{opacity:.6}64.5%{opacity:1}}
-.overline{font-size:12px;color:#7a7a7a;letter-spacing:.32em;margin-bottom:18px}
-h1{
-  font-size:clamp(42px,9vw,96px);line-height:1.04;color:var(--ink);
-  letter-spacing:.05em;font-weight:700;
-  text-shadow:0 0 26px rgba(255,255,255,.22);
-  margin-bottom:26px;
-}
-.classline{font-size:clamp(14px,1.8vw,16px);color:#d6d6d6;min-height:1.6em;margin-bottom:34px}
-.caret{display:inline-block;margin-left:2px;color:#fff;animation:blink 1.05s steps(1) infinite}
-@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:0}}
+    body {
+      background-color: #000000;
+      color: #b9b9b9;
+      font-family: "Courier New", Courier, monospace;
+      overflow-x: hidden;
+      overflow-y: auto;
+      user-select: none;
+    }
 
-/* Фото + вступление */
-.intro{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:44px;align-items:start;margin-top:clamp(56px,9vh,96px)}
-figure{
-  position:relative;border:1px solid #3a3a3a;background:#070707;padding:10px;
-  transform:rotate(-1.4deg);
-  transition:transform .5s cubic-bezier(.16,1,.3,1),border-color .5s,box-shadow .5s;
-}
-figure:hover{transform:rotate(0deg) scale(1.02);border-color:#7a7a7a;box-shadow:0 0 44px rgba(255,255,255,.08)}
-figure img{display:block;width:100%;filter:grayscale(1) contrast(1.08) brightness(.96)}
-figure::after{
-  content:"";position:absolute;inset:10px;pointer-events:none;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.14) 2px 3px);
-}
-figcaption{margin-top:10px;text-align:center;font-size:10px;letter-spacing:.26em;color:#6d6d6d}
-.smoke{position:absolute;left:57%;top:32%;pointer-events:none;z-index:2}
-.smoke span{
-  position:absolute;color:#b5b5b5;font-size:15px;opacity:0;
-  animation:smoke 4.2s ease-out infinite;
-}
-.smoke span:nth-child(2){animation-delay:1.4s;left:8px}
-.smoke span:nth-child(3){animation-delay:2.8s;left:-7px}
-@keyframes smoke{
-  0%{transform:translate(0,0) scale(.8);opacity:0}
-  18%{opacity:.55}
-  100%{transform:translate(14px,-72px) scale(1.5);opacity:0}
-}
-.photo-fallback{color:#8a8a8a;font-size:11px;line-height:1.2;padding:14px 4px;text-align:center}
-.lead{font-size:clamp(15px,1.7vw,17.5px);line-height:1.85;color:#c6c6c6}
+    a { color: #8a8a8a; }
+    a:focus-visible { outline: 1px dashed #8a8a8a; outline-offset: 3px; }
 
-/* Заголовки разделов */
-h2{
-  display:flex;align-items:center;gap:18px;
-  font-size:clamp(21px,3.2vw,30px);color:var(--ink);letter-spacing:.2em;
-  margin:clamp(72px,11vh,110px) 0 34px;font-weight:700;
-}
-h2 .br{color:#5f5f5f}
-h2::after{content:"";flex:1;border-top:1px dashed #333}
+    /* Первая секция: глаз на весь экран (100vw × 100vh) */
+    .eye-hero {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100svh;
+      overflow: hidden;
+      cursor: crosshair;
+      background: #000000;
+    }
 
-/* Карточки способностей */
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.card{
-  position:relative;border:1px solid var(--line);padding:22px 22px 30px;
-  background:linear-gradient(180deg,#0b0b0b,#060606);
-  transition:transform .45s cubic-bezier(.16,1,.3,1),border-color .45s,box-shadow .45s;
-}
-.card:hover{transform:translateY(-4px);border-color:#6f6f6f;box-shadow:0 14px 40px rgba(0,0,0,.65),0 0 26px rgba(255,255,255,.05)}
-.card-top{display:flex;align-items:center;gap:14px}
-.glyph{
-  flex:none;width:42px;height:42px;border:1px solid #333;display:grid;place-items:center;
-  color:#ddd;font-size:15px;transition:border-color .45s,color .45s,box-shadow .45s;
-}
-.card:hover .glyph{border-color:#8a8a8a;color:#fff;box-shadow:0 0 14px rgba(255,255,255,.12)}
-.card h3{font-size:16.5px;color:var(--ink);line-height:1.35;font-weight:700}
-.chip{
-  margin-left:auto;flex:none;font-size:9.5px;letter-spacing:.18em;
-  padding:4px 8px;border:1px solid #4a4a4a;color:#9a9a9a;white-space:nowrap;
-}
-.chip.ult{background:#fff;color:#000;border-color:#fff}
-.card p{margin-top:15px;font-size:14.5px;line-height:1.72;color:#b3b3b3}
-.idx{position:absolute;right:14px;bottom:10px;font-size:11px;color:#3f3f3f;letter-spacing:.2em}
+    #eyeCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      filter: contrast(1.15);
+    }
 
-/* Раздел «Помощь» и финал */
-.help p{max-width:70ch;line-height:1.9;color:#c6c6c6;font-size:clamp(15px,1.7vw,17px)}
-.final{
-  margin-top:52px;text-align:center;color:var(--ink);
-  font-size:clamp(19px,3vw,27px);line-height:1.55;
-  text-shadow:0 0 22px rgba(255,255,255,.2);
-}
-footer{
-  margin-top:clamp(80px,12vh,120px);padding-top:22px;border-top:1px solid #222;
-  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
-  font-size:11px;letter-spacing:.18em;color:#5f5f5f;
-}
-footer a{color:#8a8a8a;text-decoration:none;transition:color .3s}
-footer a:hover{color:#fff}
+    .scroll-hint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      color: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      animation: hintPulse 2.4s ease-in-out infinite;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
 
-/* ---------- ПЛАВНЫЙ ВЫЛЕТ ТЕКСТА ПРИ СКРОЛЛЕ ---------- */
-[data-reveal]{
-  opacity:0;transform:translateY(46px);filter:blur(6px);
-  transition:opacity .9s ease,transform .9s cubic-bezier(.16,1,.3,1),filter .9s ease;
-  transition-delay:calc(var(--i,0)*95ms);
-}
-[data-reveal].in{opacity:1;transform:none;filter:none}
+    .scroll-hint.hide {
+      opacity: 0;
+      transform: translateX(-50%) translateY(12px);
+    }
 
-/* ---------- АДАПТИВ ---------- */
-@media (max-width:820px){
-  .grid{grid-template-columns:1fr}
-  .intro{grid-template-columns:1fr;gap:32px}
-  figure{max-width:320px;margin:0 auto}
-}
-@media (max-width:640px){
-  main{padding-left:18px;padding-right:18px}
-  .chip{font-size:8.5px;padding:3px 6px}
-}
-/* ---------- МЕНЬШЕ ДВИЖЕНИЯ ---------- */
-@media (prefers-reduced-motion: reduce){
-  html{scroll-behavior:auto}
-  .band,.flicker,.hint .chev,.smoke span,.bridge{animation:none}
-  [data-reveal]{transition:none;opacity:1;transform:none;filter:none}
-}
-</style>
-<noscript><style>
-[data-reveal]{opacity:1!important;transform:none!important;filter:none!important}
-.hint,.smoke{display:none}
-</style></noscript>
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.25; transform: translate(-50%, 0); }
+      50% { opacity: 0.75; transform: translate(-50%, 5px); }
+    }
+
+    /* Скан-линии, виньетка и шум поверх всего окна */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.38) 3px,
+        rgba(0, 0, 0, 0.38) 4px
+      );
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 21;
+      background: radial-gradient(
+        circle at center,
+        rgba(0, 0, 0, 0) 35%,
+        rgba(0, 0, 0, 0.6) 78%,
+        rgba(0, 0, 0, 0.96) 100%
+      );
+      animation: screenFlicker 6s infinite;
+    }
+
+    .noise {
+      position: fixed;
+      inset: -10%;
+      width: 120%;
+      height: 120%;
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0.08;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: noiseShift 0.18s steps(2) infinite;
+    }
+
+    @keyframes screenFlicker {
+      0%, 100% { opacity: 1; }
+      9% { opacity: 0.94; }
+      10% { opacity: 0.72; }
+      11% { opacity: 0.96; }
+      38% { opacity: 1; }
+      39% { opacity: 0.8; }
+      40% { opacity: 1; }
+      74% { opacity: 0.95; }
+      75% { opacity: 0.65; }
+      76% { opacity: 0.98; }
+    }
+
+    @keyframes noiseShift {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-2%, 1%); }
+      50% { transform: translate(1%, -2%); }
+      75% { transform: translate(2%, 2%); }
+      100% { transform: translate(-1%, -1%); }
+    }
+
+    /* Вторая секция: досье с элементами из второго HTML (без полос статуса) */
+    .dossier {
+      position: relative;
+      z-index: 5;
+      max-width: 940px;
+      margin: 0 auto;
+      padding: clamp(70px, 11vh, 130px) 24px 80px;
+      user-select: text;
+    }
+
+    .bridge {
+      text-align: center;
+      color: #6d6d6d;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      margin-bottom: clamp(56px, 9vh, 96px);
+      animation: bridgeFlick 6s steps(1, end) infinite;
+    }
+
+    @keyframes bridgeFlick {
+      0%, 100% { opacity: 1; }
+      31% { opacity: 0.45; }
+      31.8% { opacity: 1; }
+      64% { opacity: 0.6; }
+      64.5% { opacity: 1; }
+    }
+
+    .overline {
+      font-size: 12px;
+      color: #7a7a7a;
+      letter-spacing: 0.32em;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(42px, 9vw, 96px);
+      line-height: 1.04;
+      color: #ffffff;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      text-shadow: 0 0 26px rgba(255, 255, 255, 0.22);
+      margin-bottom: 26px;
+    }
+
+    .classline {
+      font-size: clamp(14px, 1.8vw, 16px);
+      color: #d6d6d6;
+      min-height: 1.6em;
+      margin-bottom: 34px;
+    }
+
+    .caret {
+      display: inline-block;
+      margin-left: 2px;
+      color: #ffffff;
+      animation: blink 1.05s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      0%, 55% { opacity: 1; }
+      56%, 100% { opacity: 0; }
+    }
+
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(220px, 300px) 1fr;
+      gap: 44px;
+      align-items: start;
+      margin-top: clamp(40px, 7vh, 76px);
+    }
+
+    figure {
+      position: relative;
+      border: 1px solid #3a3a3a;
+      background: #070707;
+      padding: 10px;
+      transform: rotate(-1.4deg);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.5s, box-shadow 0.5s;
+    }
+
+    figure:hover {
+      transform: rotate(0deg) scale(1.02);
+      border-color: #7a7a7a;
+      box-shadow: 0 0 44px rgba(255, 255, 255, 0.08);
+    }
+
+    figure img {
+      display: block;
+      width: 100%;
+      filter: grayscale(1) contrast(1.08) brightness(0.96);
+    }
+
+    figure::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0) 0 2px,
+        rgba(0, 0, 0, 0.14) 2px 3px
+      );
+    }
+
+    figcaption {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 0.26em;
+      color: #6d6d6d;
+    }
+
+    .smoke {
+      position: absolute;
+      left: 57%;
+      top: 32%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .smoke span {
+      position: absolute;
+      color: #b5b5b5;
+      font-size: 15px;
+      opacity: 0;
+      animation: smoke 4.2s ease-out infinite;
+    }
+
+    .smoke span:nth-child(2) { animation-delay: 1.4s; left: 8px; }
+    .smoke span:nth-child(3) { animation-delay: 2.8s; left: -7px; }
+
+    @keyframes smoke {
+      0% { transform: translate(0, 0) scale(0.8); opacity: 0; }
+      18% { opacity: 0.55; }
+      100% { transform: translate(14px, -72px) scale(1.5); opacity: 0; }
+    }
+
+    .photo-fallback {
+      color: #8a8a8a;
+      font-size: 11px;
+      line-height: 1.2;
+      padding: 14px 4px;
+      text-align: center;
+    }
+
+    .lead {
+      font-size: clamp(15px, 1.7vw, 17.5px);
+      line-height: 1.85;
+      color: #c6c6c6;
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: clamp(21px, 3.2vw, 30px);
+      color: #ffffff;
+      letter-spacing: 0.2em;
+      margin: clamp(72px, 11vh, 110px) 0 34px;
+      font-weight: 700;
+    }
+
+    h2 .br { color: #5f5f5f; }
+    h2::after { content: ""; flex: 1; border-top: 1px dashed #333333; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      position: relative;
+      border: 1px solid #2b2b2b;
+      padding: 22px 22px 30px;
+      background: linear-gradient(180deg, #0b0b0b, #060606);
+      transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.45s, box-shadow 0.45s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: #6f6f6f;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 26px rgba(255, 255, 255, 0.05);
+    }
+
+    .card-top { display: flex; align-items: center; gap: 14px; }
+
+    .glyph {
+      flex: none;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #333333;
+      display: grid;
+      place-items: center;
+      color: #dddddd;
+      font-size: 15px;
+      transition: border-color 0.45s, color 0.45s, box-shadow 0.45s;
+    }
+
+    .card:hover .glyph {
+      border-color: #8a8a8a;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.12);
+    }
+
+    .card h3 { font-size: 16.5px; color: #ffffff; line-height: 1.35; font-weight: 700; }
+
+    .chip {
+      margin-left: auto;
+      flex: none;
+      font-size: 9.5px;
+      letter-spacing: 0.18em;
+      padding: 4px 8px;
+      border: 1px solid #4a4a4a;
+      color: #9a9a9a;
+      white-space: nowrap;
+    }
+
+    .chip.ult { background: #ffffff; color: #000000; border-color: #ffffff; }
+    .card p { margin-top: 15px; font-size: 14.5px; line-height: 1.72; color: #b3b3b3; }
+    .idx { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: #3f3f3f; letter-spacing: 0.2em; }
+
+    .help p { max-width: 70ch; line-height: 1.9; color: #c6c6c6; font-size: clamp(15px, 1.7vw, 17px); }
+
+    .final {
+      margin-top: 52px;
+      text-align: center;
+      color: #ffffff;
+      font-size: clamp(19px, 3vw, 27px);
+      line-height: 1.55;
+      text-shadow: 0 0 22px rgba(255, 255, 255, 0.2);
+    }
+
+    footer {
+      margin-top: clamp(80px, 12vh, 120px);
+      padding-top: 22px;
+      border-top: 1px solid #222222;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      color: #5f5f5f;
+    }
+
+    footer a { color: #8a8a8a; text-decoration: none; transition: color 0.3s; }
+    footer a:hover { color: #ffffff; }
+
+    /* Плавный вылет текста и блоков при скролле */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(46px);
+      filter: blur(6px);
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.9s ease;
+      transition-delay: calc(var(--i, 0) * 95ms);
+    }
+
+    [data-reveal].in {
+      opacity: 1;
+      transform: none;
+      filter: none;
+    }
+
+    @media (max-width: 820px) {
+      .grid { grid-template-columns: 1fr; }
+      .intro { grid-template-columns: 1fr; gap: 32px; }
+      figure { max-width: 320px; margin: 0 auto; }
+    }
+
+    @media (max-width: 640px) {
+      .dossier { padding-left: 18px; padding-right: 18px; }
+      .chip { font-size: 8.5px; padding: 3px 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .smoke span, .bridge, .scroll-hint { animation: none; }
+      [data-reveal] { transition: none; opacity: 1; transform: none; filter: none; }
+    }
+  </style>
 </head>
 <body>
+  <!-- Главный экран с твоим ASCII-глазом -->
+  <section class="eye-hero" id="hero" aria-label="Наблюдающий глаз">
+    <canvas id="eyeCanvas"></canvas>
+    <a class="scroll-hint" id="scrollHint" href="#dossier">▼ SCROLL ▼</a>
+  </section>
 
-<!-- ================= ЭКРАН 1: ГЛАЗ ================= -->
-<section id="hero" aria-label="Глаз">
-  <canvas id="eye"></canvas>
+  <!-- Атмосферные слои поверх экрана -->
   <div class="scanlines"></div>
-  <div class="band"></div>
   <div class="vignette"></div>
-  <div class="flicker"></div>
-  <a class="hint" href="#dossier"><span class="chev">▼</span>ЛИСТАЙ ВНИЗ</a>
-  <noscript><pre class="static-eye">
-        ______________________
-    .-'      .--------.      '-.
-  .'       .'  @@@@@@  '.       '.
- /        /  @@%%%%@@  \        \
-;        ;  @@%%##%%@@  ;        ;
-|        |  @@%%##%%@@  |        |
-;        ;  @@%%%%@@  ;        ;
- \        \  '@@@@'  /        /
-  '.       '.______.'       .'
-    '-.__________________.-'
-</pre></noscript>
-</section>
+  <div class="noise"></div>
 
-<!-- ================= ЭКРАН 2: ДОСЬЕ ================= -->
-<main id="dossier">
-  <p class="bridge" data-reveal>оно смотрело не на тебя. оно смотрело на него.</p>
+  <!-- Нижняя часть из второго HTML (без полос статуса HP / МАНА / СПОКОЙСТВИЕ) -->
+  <main class="dossier" id="dossier">
+    <p class="bridge" data-reveal>оно смотрело не на тебя. оно смотрело на него.</p>
 
-  <header>
-    <p class="overline" data-reveal>// ДОСЬЕ · ОБЪЕКТ НАБЛЮДЕНИЯ</p>
-    <h1 data-reveal>ДОБРЫЙ МАКСИМ</h1>
-    <p class="classline" data-reveal data-type="Класс: Целитель-поддержка. Уровень: человеческий."><span class="tw">Класс: Целитель-поддержка. Уровень: человеческий.</span><span class="caret">█</span></p>
-  </header>
+    <header>
+      <p class="overline" data-reveal>// ДОСЬЕ · ОБЪЕКТ НАБЛЮДЕНИЯ</p>
+      <h1 data-reveal>ДОБРЫЙ МАКСИМ</h1>
+      <p class="classline" data-reveal data-type="Класс: Целитель-поддержка. Уровень: человеческий.">
+        <span class="tw">Класс: Целитель-поддержка. Уровень: человеческий.</span><span class="caret">█</span>
+      </p>
+    </header>
 
-  <section class="intro">
-    <figure data-reveal>
-      <img id="photo" src="maxim.jpg" alt="Максим на площади вечером: коричневая рубашка поверх белой футболки, ремень сумки через плечо, в руке электронная сигарета" loading="lazy" decoding="async">
-      <pre id="photoFallback" class="photo-fallback" hidden>
+    <section class="intro">
+      <figure data-reveal>
+        <img id="photo" src="maxim.jpg" alt="Максим на площади вечером: коричневая рубашка поверх белой футболки, ремень сумки через плечо, в руке электронная сигарета" loading="lazy" decoding="async">
+        <pre id="photoFallback" class="photo-fallback" hidden>
       .-~~~~-.
      /  o  o  \
     |    __    |
@@ -251,536 +463,382 @@ footer a:hover{color:#fff}
 |/________________\|
 
 [ фото не загрузилось ]</pre>
-      <div class="smoke" aria-hidden="true"><span>~</span><span>≈</span><span>~</span></div>
-      <figcaption>ФОТО 01 // ВЕЧЕР, ПЛОЩАДЬ</figcaption>
-    </figure>
-    <p class="lead" data-reveal style="--i:1">Максим — парень с короткой стрижкой, лёгкой щетиной и спокойным, чуть задумчивым взглядом. Коричневая рубашка в рубчик поверх белой футболки, чёрный ремень сумки через плечо, в руке — электронная сигарета. Он не позирует — просто стоит на площади, пока где-то на фоне проходит чья-то жизнь.</p>
-  </section>
+        <div class="smoke" aria-hidden="true"><span>~</span><span>≈</span><span>~</span></div>
+        <figcaption>ФОТО 01 // ВЕЧЕР, ПЛОЩАДЬ</figcaption>
+      </figure>
+      <p class="lead" data-reveal style="--i:1">
+        Максим — парень с короткой стрижкой, лёгкой щетиной и спокойным, чуть задумчивым взглядом.
+        Коричневая рубашка в рубчик поверх белой футболки, чёрный ремень сумки через плечо, в руке — электронная сигарета.
+        Он не позирует — просто стоит на площади, пока где-то на фоне проходит чья-то жизнь.
+      </p>
+    </section>
 
-  <section class="abilities">
-    <h2 data-reveal><span class="br">[</span>СПОСОБНОСТИ<span class="br">]</span></h2>
-    <div class="grid">
-      <article class="card" data-reveal style="--i:0">
-        <div class="card-top"><span class="glyph">~</span><h3>«Дымное лечение»</h3><span class="chip">АКТИВНАЯ</span></div>
-        <p>Максим выдыхает дым прямо в игрока — тот восстанавливает здоровье. Чем гуще дым, тем больше HP. Работает на союзниках, на себе и на случайных прохожих.</p>
-        <span class="idx">01</span>
-      </article>
-      <article class="card" data-reveal style="--i:1">
-        <div class="card-top"><span class="glyph">(o)</span><h3>«Тихий взгляд»</h3><span class="chip">ПАССИВНАЯ</span></div>
-        <p>Автоматически определяет, у кого из команды низкое HP, даже если тот молчит. Подсвечивает цель.</p>
-        <span class="idx">02</span>
-      </article>
-      <article class="card" data-reveal style="--i:2">
-        <div class="card-top"><span class="glyph">))</span><h3>«Слушатель»</h3><span class="chip">АКТИВНАЯ</span></div>
-        <p>Пока Максим слушает, игрок не может умереть: снимает дебафф «никому не нужно», восстанавливает ману и даёт +100 к спокойствию. Длится, пока игрок говорит.</p>
-        <span class="idx">03</span>
-      </article>
-      <article class="card" data-reveal style="--i:3">
-        <div class="card-top"><span class="glyph">&gt;&gt;</span><h3>«Оказаться рядом»</h3><span class="chip ult">УЛЬТИМЕЙТ</span></div>
-        <p>Мгновенно перемещается к раненому союзнику. Кулдаун — до следующей беды. Не читает нотаций, просто лечит.</p>
-        <span class="idx">04</span>
-      </article>
-      <article class="card" data-reveal style="--i:4">
-        <div class="card-top"><span class="glyph">[ ]</span><h3>«Не осуждать»</h3><span class="chip">ПАССИВНАЯ</span></div>
-        <p>Иммунитет к чужому осуждению. Включается автоматически, когда игрок ошибается.</p>
-        <span class="idx">05</span>
-      </article>
-      <article class="card" data-reveal style="--i:5">
-        <div class="card-top"><span class="glyph">+</span><h3>«Помочь, даже если не уверен»</h3><span class="chip">БАЗОВАЯ</span></div>
-        <p>Запускается по кнопке. Максим пытается помочь любым доступным способом: подскажет, подержит, проводит, подождёт, отдаст рубашку. Если не получилось — попробует ещё раз.</p>
-        <span class="idx">06</span>
-      </article>
-    </div>
-  </section>
+    <section class="abilities">
+      <h2 data-reveal><span class="br">[</span>СПОСОБНОСТИ<span class="br">]</span></h2>
+      <div class="grid">
+        <article class="card" data-reveal style="--i:0">
+          <div class="card-top"><span class="glyph">~</span><h3>«Дымное лечение»</h3><span class="chip">АКТИВНАЯ</span></div>
+          <p>Максим выдыхает дым прямо в игрока — тот восстанавливает здоровье. Чем гуще дым, тем больше HP. Работает на союзниках, на себе и на случайных прохожих.</p>
+          <span class="idx">01</span>
+        </article>
+        <article class="card" data-reveal style="--i:1">
+          <div class="card-top"><span class="glyph">(o)</span><h3>«Тихий взгляд»</h3><span class="chip">ПАССИВНАЯ</span></div>
+          <p>Автоматически определяет, у кого из команды низкое HP, даже если тот молчит. Подсвечивает цель.</p>
+          <span class="idx">02</span>
+        </article>
+        <article class="card" data-reveal style="--i:2">
+          <div class="card-top"><span class="glyph">))</span><h3>«Слушатель»</h3><span class="chip">АКТИВНАЯ</span></div>
+          <p>Пока Максим слушает, игрок не может умереть: снимает дебафф «никому не нужно», восстанавливает ману и даёт +100 к спокойствию. Длится, пока игрок говорит.</p>
+          <span class="idx">03</span>
+        </article>
+        <article class="card" data-reveal style="--i:3">
+          <div class="card-top"><span class="glyph">&gt;&gt;</span><h3>«Оказаться рядом»</h3><span class="chip ult">УЛЬТИМЕЙТ</span></div>
+          <p>Мгновенно перемещается к раненому союзнику. Кулдаун — до следующей беды. Не читает нотаций, просто лечит.</p>
+          <span class="idx">04</span>
+        </article>
+        <article class="card" data-reveal style="--i:4">
+          <div class="card-top"><span class="glyph">[ ]</span><h3>«Не осуждать»</h3><span class="chip">ПАССИВНАЯ</span></div>
+          <p>Иммунитет к чужому осуждению. Включается автоматически, когда игрок ошибается.</p>
+          <span class="idx">05</span>
+        </article>
+        <article class="card" data-reveal style="--i:5">
+          <div class="card-top"><span class="glyph">+</span><h3>«Помочь, даже если не уверен»</h3><span class="chip">БАЗОВАЯ</span></div>
+          <p>Запускается по кнопке. Максим пытается помочь любым доступным способом: подскажет, подержит, проводит, подождёт, отдаст рубашку. Если не получилось — попробует ещё раз.</p>
+          <span class="idx">06</span>
+        </article>
+      </div>
+    </section>
 
-  <section class="help">
-    <h2 data-reveal><span class="br">[</span>ПОМОЩЬ<span class="br">]</span></h2>
-    <p data-reveal>Максим не спасает мир — он спасает вечера. Не обещает невозможного, но делает то, что может. Мир, по его мнению, держится на мелочах: на тёплом слове, на дымке вечернего разговора, на человеке, который оказался рядом вовремя.</p>
-    <p class="final" data-reveal>Если встретите Максима — вы сразу поймёте: с ним можно быть собой.<span class="caret">█</span></p>
-  </section>
+    <section class="help">
+      <h2 data-reveal><span class="br">[</span>ПОМОЩЬ<span class="br">]</span></h2>
+      <p data-reveal>Максим не спасает мир — он спасает вечера. Не обещает невозможного, но делает то, что может. Мир, по его мнению, держится на мелочах: на тёплом слове, на дымке вечернего разговора, на человеке, который оказался рядом вовремя.</p>
+      <p class="final" data-reveal>Если встретите Максима — вы сразу поймёте: с ним можно быть собой.<span class="caret">█</span></p>
+    </section>
 
-  <footer>
-    <a href="#hero">↑ ВЕРНУТЬСЯ К ГЛАЗУ</a>
-    <span>КОНЕЦ ЗАПИСИ · ОНО ВСЁ ЕЩЁ СМОТРИТ</span>
-  </footer>
-</main>
+    <footer>
+      <a href="#hero">↑ ВЕРНУТЬСЯ К ГЛАЗУ</a>
+      <span>КОНЕЦ ЗАПИСИ · ОНО ВСЁ ЕЩЁ СМОТРИТ</span>
+    </footer>
+  </main>
 
-<div class="global-scan" aria-hidden="true"></div>
+  <script>
+    (() => {
+      const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-<script>
-(() => {
-'use strict';
-/* ============================================================
-   ЧАСТЬ 1. ГЛАЗ — полноэкранный ASCII-хоррор.
-   ============================================================ */
-const CHARS = "@#%&$8B0Oo*+=~-_.,:;'`|/\\sS()!?174";
-const CI = Object.create(null);
-for (let i = 0; i < CHARS.length; i++) CI[CHARS[i]] = i;
-const TAU = Math.PI * 2;
-const clamp = (v,a,b) => v<a?a:(v>b?b:v);
-const lerp  = (a,b,t) => a+(b-a)*t;
-function hash(n){ const s=Math.sin(n*127.1+311.7)*43758.5453; return s-Math.floor(s); }
-function mulberry32(seed){
-  let a=seed>>>0;
-  return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a);
-    t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; };
-}
-const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // --- 1. Плавный вылет блоков и печатная машинка для досье ---
+      function typeIt(el) {
+        const full = el.dataset.type;
+        const out = el.querySelector(".tw");
+        if (!out || !full) return;
+        if (REDUCED) { out.textContent = full; return; }
+        out.textContent = "";
+        let i = 0;
+        const id = setInterval(() => {
+          out.textContent = full.slice(0, ++i);
+          if (i >= full.length) clearInterval(id);
+        }, 26);
+      }
 
-const hero = document.getElementById('hero');
-const canvas = document.getElementById('eye');
-const ctx = canvas.getContext('2d');
-
-let W=0,H=0,dpr=1, cellW=8,cellH=14, cols=0,rows=0;
-let baseHW=0,baseHH=0,baseIR=0,baseLid=0, maxPx=0,maxPy=0;
-let ECHO_K=5, echoGap=20, echoWiden=16;
-let atlas=null,cwA=0,chA=0,dwA=0,dhA=0;
-let noise=null,phase=null, veinI=null,veinP=null,veinC=null;
-let topArr=null,botArr=null,openArr=null, echoTop=[],echoBot=[];
-let grain=[], dust=[], specks=[];
-
-const pupil={x:0,y:0}, target={x:0,y:0};
-const pointer={x:0,y:0,active:false,lastMove:-99,speed:0,lx:0,ly:0,lt:0};
-let dil=0,rP=0, startle=0,boostUntil=-9;
-let microX=0,microY=0,nextMicro=0, nextWander=0,holdUntil=0;
-let blinkB=0,blinkState='open',blinkT0=0,nextBlink=3;
-let nextFlick=2,flickEnd=-9,flickMul=1;
-let nextGlitch=9,glitchEnd=-9,glitchRow=0,glitchBand=5,glitchShift=0,glitchOn=false,lastTransform='';
-let nextStare=14,stareStart=-99,stareEnv=0;
-let nextSquint=8,squintStart=-99,squintEnv=0;
-let frame=0,lastT=0,raf=0,touchTimer=0;
-let heroVisible=true;
-
-function resize(){
-  W=hero.clientWidth; H=hero.clientHeight;
-  dpr=Math.min(window.devicePixelRatio||1,2);
-  canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr);
-  canvas.style.width=W+'px'; canvas.style.height=H+'px';
-  ctx.setTransform(dpr,0,0,dpr,0,0);
-  cellH=clamp(Math.round(W/130),10,17); cellW=cellH*0.6;
-  cols=Math.max(8,Math.ceil(W/cellW)); rows=Math.max(8,Math.ceil(H/cellH));
-  baseHW=Math.min(W*0.44,H*0.80); baseHH=baseHW*0.30;
-  baseIR=baseHH*0.98; baseLid=baseHH*0.06;
-  maxPx=(baseHW-baseIR)*0.50; maxPy=baseHH*0.30;
-  echoGap=cellH*1.9;
-  ECHO_K=clamp(Math.floor((H*0.47-baseHH)/echoGap),2,5);
-  echoWiden=Math.max(cellW*0.8,(W*0.49-baseHW)/ECHO_K);
-  topArr=new Float32Array(cols); botArr=new Float32Array(cols); openArr=new Float32Array(cols);
-  echoTop=[]; echoBot=[];
-  for(let k=0;k<ECHO_K;k++){ echoTop.push(new Float32Array(cols)); echoBot.push(new Float32Array(cols)); }
-  buildAtlas(); buildFields(); buildVeins(); buildGrain(); buildDust(); buildSpecks();
-}
-function buildAtlas(){
-  cwA=Math.ceil(cellW*dpr); chA=Math.ceil(cellH*dpr); dwA=cwA/dpr; dhA=chA/dpr;
-  atlas=document.createElement('canvas');
-  atlas.width=cwA*CHARS.length; atlas.height=chA;
-  const a=atlas.getContext('2d');
-  a.font=Math.round(cellH*dpr)+'px "Courier New",Courier,monospace';
-  a.textAlign='center'; a.textBaseline='middle'; a.fillStyle='#FFFFFF';
-  for(let i=0;i<CHARS.length;i++) a.fillText(CHARS[i],(i+0.5)*cwA,chA*0.54);
-}
-function draw(ci,x,y,a){
-  if(a<=0.015||ci<0)return;
-  ctx.globalAlpha=a>1?1:a;
-  ctx.drawImage(atlas,ci*cwA,0,cwA,chA,x,y,dwA,dhA);
-}
-function buildFields(){
-  const n=cols*rows, rng=mulberry32(1337);
-  noise=new Float32Array(n); phase=new Float32Array(n);
-  veinI=new Float32Array(n); veinP=new Float32Array(n); veinC=new Uint8Array(n);
-  for(let i=0;i<n;i++){ noise[i]=rng(); phase[i]=rng()*TAU; }
-}
-function buildVeins(){
-  const rng=mulberry32(0xC0FFEE), cx=W/2, cy=H/2, segs=[];
-  function grow(x,y,ang,steps,depth,seed){
-    const w=cellH*(0.5+rng()*0.7)*(depth?0.65:1);
-    const bright=(0.35+rng()*0.25)*(depth?0.8:1);
-    let px=x,py=y,len=0; const step=baseHW*0.028;
-    for(let s=0;s<steps;s++){
-      ang+=(rng()-0.5)*0.75;
-      const nx=px+Math.cos(ang)*step, ny=py+Math.sin(ang)*step*0.7;
-      if(Math.hypot(nx,ny)<baseIR*1.10) break;
-      if(Math.abs(nx)>baseHW*0.985) break;
-      const taper=1-(s/steps)*0.5;
-      const di=((Math.round(ang/(Math.PI/4))%4)+4)%4;
-      segs.push({x0:px+cx,y0:py+cy,x1:nx+cx,y1:ny+cy,w:w*taper,bright,ph:seed+len*0.045,di});
-      len+=step; px=nx; py=ny;
-      if(depth<2&&rng()<0.16)
-        grow(px,py,ang+(rng()<0.5?-1:1)*(0.5+rng()*0.6),4+Math.floor(rng()*7),depth+1,seed+rng()*7);
-    }
-  }
-  for(const side of [-1,1]){
-    const count=9+Math.floor(rng()*3);
-    for(let k=0;k<count;k++){
-      const x0=side*baseHW*(0.86+rng()*0.11), y0=(rng()*2-1)*baseHH*0.40;
-      grow(x0,y0,Math.atan2(-y0*0.5,-x0)+(rng()-0.5)*0.9,12+Math.floor(rng()*14),0,rng()*TAU);
-    }
-  }
-  const dirIdx=[CI['-'],CI['\\'],CI['|'],CI['/']];
-  for(const s of segs){
-    const pad=s.w*2+cellH;
-    const c0=clamp(Math.floor((Math.min(s.x0,s.x1)-pad)/cellW),0,cols-1);
-    const c1=clamp(Math.ceil ((Math.max(s.x0,s.x1)+pad)/cellW),0,cols-1);
-    const r0=clamp(Math.floor((Math.min(s.y0,s.y1)-pad)/cellH),0,rows-1);
-    const r1=clamp(Math.ceil ((Math.max(s.y0,s.y1)+pad)/cellH),0,rows-1);
-    const dx=s.x1-s.x0, dy=s.y1-s.y0, L2=dx*dx+dy*dy||1;
-    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
-      const x=(c+0.5)*cellW, y=(r+0.5)*cellH;
-      const u=(x-cx)/baseHW; if(Math.abs(u)>=0.99)continue;
-      const open=baseHH*Math.pow(1-u*u,0.62);
-      const top=cy-open+baseLid*(1-u*u), bot=cy+open*0.94-baseHH*0.05;
-      if(y<top+cellH||y>bot-cellH)continue;
-      let t=((x-s.x0)*dx+(y-s.y0)*dy)/L2; t=clamp(t,0,1);
-      const qx=s.x0+dx*t-x, qy=s.y0+dy*t-y, d=Math.sqrt(qx*qx+qy*qy);
-      let v=1-d/s.w; if(v<=0)continue;
-      v=Math.pow(v,1.35)*s.bright;
-      const i=r*cols+c;
-      if(v>veinI[i]){ veinI[i]=v; veinP[i]=s.ph; veinC[i]=dirIdx[s.di]; }
-    }
-  }
-}
-function buildGrain(){
-  grain=[];
-  for(let k=0;k<4;k++){
-    const t=document.createElement('canvas'); t.width=t.height=160;
-    const g=t.getContext('2d'), im=g.createImageData(160,160), d=im.data;
-    for(let i=0;i<d.length;i+=4){
-      const v=Math.random()<0.5?0:255;
-      d[i]=d[i+1]=d[i+2]=v; d[i+3]=Math.random()*26;
-    }
-    g.putImageData(im,0,0); grain.push(ctx.createPattern(t,'repeat'));
-  }
-}
-function buildDust(){
-  dust=[]; const rng=mulberry32(777);
-  const n=Math.round(clamp(W*H/42000,18,46));
-  for(let i=0;i<n;i++)
-    dust.push({x:rng()*W,y:rng()*H,sp:REDUCED?0:3+rng()*10,
-      ch:CI[".'`,"[Math.floor(rng()*4)]],al:0.03+rng()*0.07,ph:rng()*TAU,sw:2+rng()*6});
-}
-function buildSpecks(){
-  specks=[]; const rng=mulberry32(4242);
-  const n=Math.round(clamp(W*H/9000,90,260));
-  for(let i=0;i<n;i++){
-    const hot=rng()<0.07;
-    specks.push({x:rng()*W,y:rng()*H,
-      ch:CI[hot?"?$!17"[Math.floor(rng()*5)]:"-=.:;'`"[Math.floor(rng()*7)]],
-      al:hot?0.14+rng()*0.10:0.02+rng()*0.05,ph:rng()*TAU});
-  }
-}
-
-function aimAtPointer(){
-  const nx=clamp((pointer.x-W/2)/(W*0.5),-1,1);
-  const ny=clamp((pointer.y-H/2)/(H*0.5),-1,1);
-  let tx=nx*maxPx, ty=ny*maxPy;
-  const e=(tx/maxPx)*(tx/maxPx)+(ty/maxPy)*(ty/maxPy);
-  if(e>1){const f=1/Math.sqrt(e);tx*=f;ty*=f;}
-  target.x=tx; target.y=ty;
-}
-function onMove(e){
-  const t=performance.now()/1000;
-  const rect=hero.getBoundingClientRect();
-  const px=e.clientX-rect.left, py=e.clientY-rect.top;
-  if(pointer.lt){
-    const dt=Math.max(1e-3,t-pointer.lt);
-    pointer.speed=lerp(pointer.speed,Math.hypot(px-pointer.lx,py-pointer.ly)/dt,0.25);
-  }
-  pointer.lx=px; pointer.ly=py; pointer.lt=t;
-  pointer.x=px; pointer.y=py;
-  if(!pointer.active||t-pointer.lastMove>1.2) boostUntil=t+0.22;
-  pointer.active=true; pointer.lastMove=t;
-  clearTimeout(touchTimer); aimAtPointer();
-}
-function goCenter(){
-  pointer.active=false; target.x=0; target.y=0;
-  holdUntil=performance.now()/1000+5;
-}
-window.addEventListener('pointermove',onMove,{passive:true});
-window.addEventListener('pointerdown',e=>{ onMove(e); startle=1; forceBlink(); flickEnd=performance.now()/1000+0.22; },{passive:true});
-window.addEventListener('pointerup',e=>{ if(e.pointerType==='touch'){ clearTimeout(touchTimer); touchTimer=setTimeout(goCenter,900); } },{passive:true});
-window.addEventListener('pointerout',e=>{ if(!e.relatedTarget) goCenter(); });
-window.addEventListener('blur',goCenter);
-
-function forceBlink(){ if(blinkState==='open'){ blinkState='closing'; blinkT0=performance.now()/1000; } }
-function updateBlink(t){
-  if(blinkState==='open'){ blinkB=0; if(t>=nextBlink){ blinkState='closing'; blinkT0=t; } }
-  else if(blinkState==='closing'){ const k=Math.min(1,(t-blinkT0)/0.11); blinkB=k*k; if(k>=1){ blinkState='closed'; blinkT0=t; } }
-  else if(blinkState==='closed'){ blinkB=1; if(t-blinkT0>0.07){ blinkState='opening'; blinkT0=t; } }
-  else{ const k=Math.min(1,(t-blinkT0)/0.24); blinkB=Math.pow(1-k,3);
-    if(k>=1){ blinkState='open'; blinkB=0; nextBlink=t+(Math.random()<0.18?0.28:3.2+Math.random()*4.8); } }
-}
-function env(t,start,att,hold,rel){
-  const d=t-start;
-  if(d<0)return 0; if(d<att)return d/att; if(d<att+hold)return 1;
-  if(d<att+hold+rel)return 1-(d-att-hold)/rel; return 0;
-}
-
-function update(t,dt){
-  updateBlink(t);
-  startle*=Math.exp(-dt*2.4);
-  if(t>=nextStare){ stareStart=t; nextStare=t+22+Math.random()*20; flickEnd=Math.max(flickEnd,t+0.3); }
-  stareEnv=env(t,stareStart,0.18,1.1,0.5);
-  if(t>=nextSquint){ squintStart=t; nextSquint=t+9+Math.random()*14; }
-  squintEnv=env(t,squintStart,0.4,1.2,0.6);
-  let k=7.5;
-  if(stareEnv>0.5){ target.x=0; target.y=0; k=10; }
-  else if(pointer.active&&t-pointer.lastMove<6){ k=t<boostUntil?16:7.5; }
-  else{
-    if(t<holdUntil){ target.x=0; target.y=0; k=4; }
-    else{
-      if(t>=nextWander){ nextWander=t+1.3+Math.random()*1.9;
-        const a=Math.random()*TAU, m=0.25+Math.random()*0.65;
-        target.x=Math.cos(a)*maxPx*m; target.y=Math.sin(a)*maxPy*m; }
-      k=2.6;
-    }
-  }
-  if(t>=nextMicro){ nextMicro=t+0.5+Math.random()*0.9;
-    microX=(Math.random()-0.5)*maxPx*0.03; microY=(Math.random()-0.5)*maxPy*0.05; }
-  const s=1-Math.exp(-dt*k);
-  pupil.x+=(target.x+microX-pupil.x)*s;
-  pupil.y+=(target.y+microY-pupil.y)*s;
-  const prox=pointer.active?1-clamp(Math.hypot(pointer.x-W/2,pointer.y-H/2)/(Math.min(W,H)*0.55),0,1):0;
-  const spc=clamp(pointer.speed/2200,0,1);
-  pointer.speed*=Math.exp(-dt*1.5);
-  const dilT=0.05*Math.sin(t*0.45)+prox*0.15+stareEnv*0.20-startle*0.16-spc*0.06;
-  dil+=(dilT-dil)*Math.min(1,dt*3);
-  if(t>=nextFlick){ flickEnd=t+0.12+Math.random()*0.35; nextFlick=t+2.5+Math.random()*5; }
-  flickMul=t<flickEnd?(hash(Math.floor(t*34))>0.45?0.55:0.92):1;
-  if(REDUCED) flickMul=lerp(flickMul,1,0.75);
-  if(!REDUCED&&t>=nextGlitch){
-    glitchEnd=t+0.08+Math.random()*0.1; glitchRow=Math.floor(Math.random()*rows);
-    glitchBand=3+Math.floor(Math.random()*7);
-    glitchShift=(Math.random()<0.5?-1:1)*(1+Math.floor(Math.random()*2));
-    nextGlitch=t+8+Math.random()*9;
-  }
-  glitchOn=t<glitchEnd;
-  const tr=glitchOn?'translateX('+(glitchShift*2)+'px)':'';
-  if(tr!==lastTransform){ canvas.style.transform=tr; lastTransform=tr; }
-}
-
-function render(t,dt){
-  frame++;
-  ctx.globalAlpha=1; ctx.fillStyle='#000000'; ctx.fillRect(0,0,W,H);
-  const breathe=1+0.010*Math.sin(t*0.85);
-  const hw=baseHW*breathe, hh=baseHH*breathe, IR=baseIR*breathe;
-  rP=IR*clamp(0.42+dil,0.28,0.60);
-  const jx=REDUCED?0:(hash(Math.floor(t*24))-0.5)*1.4+(hash(Math.floor(t*3))>0.985?(hash(Math.floor(t*3)+9)-0.5)*6:0);
-  const jy=REDUCED?0:(hash(Math.floor(t*24)+5)-0.5)*1.2;
-  const cx=W/2+Math.sin(t*0.21)*W*0.004+jx;
-  const cy=H/2+Math.sin(t*0.16+1.7)*H*0.006+jy;
-  const ix=cx+pupil.x, iy=cy+hh*0.04+pupil.y;
-  const g=ctx.createRadialGradient(cx,cy,IR*0.2,cx,cy,hw*1.2);
-  g.addColorStop(0,'rgba(255,255,255,0.06)');
-  g.addColorStop(0.55,'rgba(255,255,255,0.02)');
-  g.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-  for(const p of specks) draw(p.ch,p.x,p.y,p.al*(0.55+0.45*Math.sin(t*0.7+p.ph))*flickMul);
-  for(const p of dust){
-    p.y-=p.sp*dt; p.x+=Math.sin(t*0.4+p.ph)*p.sw*dt;
-    if(p.y<-cellH){p.y=H+cellH;p.x=Math.random()*W;}
-    if(p.x<-cellW)p.x=W+cellW; else if(p.x>W+cellW)p.x=-cellW;
-    draw(p.ch,p.x,p.y,p.al*(0.6+0.4*Math.sin(t*0.8+p.ph))*flickMul);
-  }
-  const lidDrop=baseLid*breathe*(1+2.2*squintEnv)*(1-0.6*startle)*(1-0.5*stareEnv);
-  const c0=clamp(Math.floor((cx-hw-ECHO_K*echoWiden-cellW*2)/cellW),0,cols-1);
-  const c1=clamp(Math.ceil ((cx+hw+ECHO_K*echoWiden+cellW*2)/cellW),0,cols-1);
-  const r0=clamp(Math.floor((cy-hh-ECHO_K*echoGap-cellH*2)/cellH),0,rows-1);
-  const r1=clamp(Math.ceil ((cy+hh+ECHO_K*echoGap+cellH*2)/cellH),0,rows-1);
-  for(let c=c0;c<=c1;c++){
-    const x=(c+0.5)*cellW, u=(x-cx)/hw;
-    const open=Math.abs(u)>=1?0:hh*Math.pow(1-u*u,0.62);
-    const meet=cy+open*0.10;
-    topArr[c]=lerp(cy-open+lidDrop*(1-u*u),meet,blinkB);
-    botArr[c]=lerp(cy+open*0.94-hh*0.05,meet,blinkB*0.9);
-    openArr[c]=open;
-    for(let k=0;k<ECHO_K;k++){
-      const hwk=hw+(k+1)*echoWiden, uk=(x-cx)/hwk;
-      const ok=Math.abs(uk)>=1?0:(hh+(k+1)*echoGap)*Math.pow(1-uk*uk,0.62);
-      echoTop[k][c]=lerp(cy-ok,meet,blinkB*0.8);
-      echoBot[k][c]=lerp(cy+ok*0.94,meet,blinkB*0.8);
-    }
-  }
-  const upTh=cellH*1.15, loTh=cellH*0.85, slot=Math.floor(t*7);
-  const IR2=IR*IR, limb2=(IR*1.12)*(IR*1.12);
-  const dirCh=[CI['-'],CI['\\'],CI['|'],CI['/']];
-  const lidCh=[CI['#'],CI['#'],CI['='],CI['#'],CI['%'],CI['=']];
-  const denseCh=[CI['%'],CI['$'],CI['&'],CI['#'],CI['@']];
-  const hotCh=[CI['!'],CI['?'],CI['1'],CI['7'],CI['$'],CI['%']];
-  for(let r=r0;r<=r1;r++){
-    const y=(r+0.5)*cellH;
-    const rowGlitch=glitchOn&&r>=glitchRow&&r<glitchRow+glitchBand;
-    for(let c=c0;c<=c1;c++){
-      const idx=r*cols+c, x=(c+0.5)*cellW;
-      const top=topArr[c], bot=botArr[c], u=(x-cx)/hw;
-      let ch=-1, al=0;
-      if(y<top){
-        const dT=top-y;
-        if(dT<=upTh){ ch=lidCh[Math.floor(hash(idx*1.7+slot*0.31)*6)]; al=0.90; }
-        else{
-          for(let k=0;k<ECHO_K;k++){
-            if(Math.abs(y-echoTop[k][c])<cellH*0.55){
-              if(hash(idx*1.31+k*7.7)>0.08+k*0.13){
-                const cl=hash(Math.floor(c/2.5)+k*31);
-                ch=cl<0.5?CI['#']:(k>2&&cl<0.7?CI['-']:CI['=']);
-                al=(0.66-k*0.11)*(0.8+0.2*hash(idx+k*3));
-              }
-              break;
-            }
+      const revealEls = document.querySelectorAll("[data-reveal]");
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const el = entry.target;
+            el.classList.add("in");
+            if (el.dataset.type) typeIt(el);
+            revealObserver.unobserve(el);
           }
-          if(ch<0&&Math.abs(u)>0.86&&dT<cellH*2.2&&hash(idx*3.7)>0.88){ ch=u<0?CI['\\']:CI['/']; al=0.4; }
+        },
+        { threshold: 0.15, rootMargin: "0px 0px -8% 0px" }
+      );
+      revealEls.forEach((el) => revealObserver.observe(el));
+
+      const hint = document.getElementById("scrollHint");
+      if (hint) {
+        window.addEventListener("scroll", () => {
+          hint.classList.toggle("hide", window.scrollY > 50);
+        }, { passive: true });
+      }
+
+      const photo = document.getElementById("photo");
+      const fb = document.getElementById("photoFallback");
+      function photoFail() {
+        if (photo) photo.style.display = "none";
+        if (fb) fb.hidden = false;
+      }
+      if (photo) {
+        photo.addEventListener("error", photoFail);
+        if (photo.complete && photo.naturalWidth === 0) photoFail();
+      }
+
+      // --- 2. Твой чёрно-белый ASCII-глаз на canvas ---
+      const canvas = document.getElementById("eyeCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const CHARS_DARK = " .'`:-_";
+      const CHARS_MID = "=+*oO/\\|;i!";
+      const CHARS_IRIS = "0O@#%&$*+=:/\\|";
+      const CHARS_VEIN = "/\\|_~-;=*";
+      const CHARS_GLITCH = "@#%&0O$*?!";
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let cellW = 10;
+      let cellH = 14;
+      let cols = 0;
+      let rows = 0;
+      let fontSize = 14;
+
+      const targetGaze = { x: 0, y: 0 };
+      const currentGaze = { x: 0, y: 0 };
+      let isMouseInside = false;
+
+      let blinkAmount = 0;
+      let blinkState = "idle";
+      let nextBlinkTime = performance.now() + 2800 + Math.random() * 4000;
+      let lastFrameTime = 0;
+      let jitterTimer = 0;
+      let jitterX = 0;
+      let jitterY = 0;
+
+      function hash2D(x, y) {
+        const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        fontSize = Math.max(9, Math.min(18, Math.floor(Math.min(width / 72, height / 34))));
+        cellW = fontSize * 0.62;
+        cellH = fontSize * 1.05;
+        cols = Math.ceil(width / cellW);
+        rows = Math.ceil(height / cellH);
+
+        ctx.font = `bold ${fontSize}px "Courier New", Courier, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        isMouseInside = true;
+        const nx = (e.clientX / width - 0.5) * 2;
+        const ny = (e.clientY / height - 0.5) * 2;
+        const dist = Math.hypot(nx, ny);
+        if (dist > 1) {
+          targetGaze.x = nx / dist;
+          targetGaze.y = ny / dist;
+        } else {
+          targetGaze.x = nx;
+          targetGaze.y = ny;
         }
-      }else if(y>bot){
-        const dB=y-bot;
-        if(dB<=loTh){ ch=lidCh[Math.floor(hash(idx*1.9+slot*0.27)*6)]; al=0.72; }
-        else{
-          for(let k=0;k<ECHO_K;k++){
-            if(Math.abs(y-echoBot[k][c])<cellH*0.55){
-              if(hash(idx*1.47+k*9.1)>0.10+k*0.14){
-                const cl=hash(Math.floor(c/2.5)+k*17);
-                ch=cl<0.5?CI['#']:(k>2&&cl<0.7?CI['-']:CI['=']);
-                al=(0.58-k*0.10)*(0.8+0.2*hash(idx+k*5));
+      });
+
+      document.addEventListener("mouseleave", () => {
+        isMouseInside = false;
+        targetGaze.x = 0;
+        targetGaze.y = 0;
+      });
+
+      window.addEventListener("blur", () => {
+        isMouseInside = false;
+        targetGaze.x = 0;
+        targetGaze.y = 0;
+      });
+
+      window.addEventListener("resize", resize);
+
+      function updateBlink(now) {
+        if (blinkState === "idle" && now >= nextBlinkTime) {
+          blinkState = "closing";
+        }
+        if (blinkState === "closing") {
+          blinkAmount += 0.22;
+          if (blinkAmount >= 1) {
+            blinkAmount = 1;
+            blinkState = "opening";
+          }
+        } else if (blinkState === "opening") {
+          blinkAmount -= 0.14;
+          if (blinkAmount <= 0) {
+            blinkAmount = 0;
+            blinkState = "idle";
+            nextBlinkTime = now + (Math.random() < 0.2 ? 220 : 3200 + Math.random() * 5200);
+          }
+        }
+      }
+
+      function render(now) {
+        requestAnimationFrame(render);
+        if (now - lastFrameTime < 32) return;
+        lastFrameTime = now;
+
+        updateBlink(now);
+
+        const ease = isMouseInside ? 0.14 : 0.06;
+        currentGaze.x += (targetGaze.x - currentGaze.x) * ease;
+        currentGaze.y += (targetGaze.y - currentGaze.y) * ease;
+
+        jitterTimer++;
+        if (jitterTimer % 7 === 0) {
+          jitterX = (Math.random() - 0.5) * 0.035;
+          jitterY = (Math.random() - 0.5) * 0.035;
+        }
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, width, height);
+
+        const cx = cols / 2;
+        const cy = rows / 2;
+
+        const eyeHalfW = Math.min(cols * 0.44, rows * 0.85 * (cellH / cellW));
+        const eyeHalfH = eyeHalfW * 0.42 * (cellW / cellH);
+
+        const lookX = (currentGaze.x + jitterX) * eyeHalfW * 0.42;
+        const lookY = (currentGaze.y + jitterY) * eyeHalfH * 0.34;
+
+        const irisRadius = eyeHalfH * 0.92;
+        const pupilRadius = irisRadius * (0.34 + Math.sin(now * 0.0023) * 0.03);
+
+        const timeStep = Math.floor(now / 90);
+        const aspect = cellH / cellW;
+
+        for (let r = 0; r < rows; r++) {
+          const y = r - cy;
+          for (let c = 0; c < cols; c++) {
+            const x = c - cx;
+
+            const nx = x / eyeHalfW;
+            const ny = y / eyeHalfH;
+
+            if (Math.abs(nx) > 1.35 || Math.abs(ny) > 1.65) {
+              const n = hash2D(c, r + timeStep * 0.1);
+              if (n > 0.992) {
+                ctx.fillStyle = "#2b2b2b";
+                ctx.fillText(CHARS_DARK[Math.floor(n * 100) % CHARS_DARK.length], c * cellW + cellW / 2, r * cellH + cellH / 2);
               }
-              break;
+              continue;
+            }
+
+            const eyelidArch = Math.max(0, 1 - nx * nx);
+            const openFactor = Math.max(0.03, 1 - blinkAmount);
+            const lidLimit = Math.pow(eyelidArch, 0.72) * openFactor;
+            const distToLid = lidLimit - Math.abs(ny);
+
+            if (distToLid < 0) {
+              const outerDist = -distToLid;
+              if (outerDist < 0.22 && Math.abs(nx) < 1.08) {
+                const edgeNoise = hash2D(c * 2.1, r * 3.7 + timeStep * 0.03);
+                const lum = Math.floor(170 - outerDist * 550 + edgeNoise * 40);
+                const shade = Math.max(25, Math.min(230, lum));
+                ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+                const ch = edgeNoise > 0.65 ? "#" : edgeNoise > 0.35 ? "=" : "-";
+                ctx.fillText(ch, c * cellW + cellW / 2, r * cellH + cellH / 2);
+              } else if (outerDist < 0.85 && Math.abs(nx) < 1.25) {
+                const crease = Math.sin((Math.abs(ny) - lidLimit) * 14 + Math.sin(nx * 5) * 0.6);
+                const n = hash2D(c, r + Math.floor(timeStep / 3));
+                if (crease > 0.62 && n > 0.35) {
+                  const shade = Math.floor(45 + n * 45);
+                  ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+                  ctx.fillText(n > 0.7 ? "_" : "-", c * cellW + cellW / 2, r * cellH + cellH / 2);
+                } else if (n > 0.92) {
+                  ctx.fillStyle = "#262626";
+                  ctx.fillText(".", c * cellW + cellW / 2, r * cellH + cellH / 2);
+                }
+              }
+              continue;
+            }
+
+            const dx = (x - lookX) / aspect;
+            const dy = y - lookY;
+            const distIris = Math.hypot(dx, dy);
+
+            let char = " ";
+            let shade = 255;
+
+            if (distIris < pupilRadius) {
+              const glintDist = Math.hypot(dx + pupilRadius * 0.38, dy + pupilRadius * 0.35);
+              if (glintDist < pupilRadius * 0.32) {
+                char = "@";
+                shade = 255;
+              } else {
+                const pNoise = hash2D(c + timeStep * 0.2, r);
+                if (pNoise > 0.94) {
+                  char = ".";
+                  shade = 70;
+                } else {
+                  char = " ";
+                  shade = 0;
+                }
+              }
+            } else if (distIris < irisRadius) {
+              const angle = Math.atan2(dy, dx);
+              const t = (distIris - pupilRadius) / (irisRadius - pupilRadius);
+              const fiber = Math.sin(angle * 22 + Math.sin(distIris * 0.9) * 1.4) * 0.5 + 0.5;
+              const flicker = hash2D(c, r + timeStep * 0.35);
+
+              const glintDist = Math.hypot(dx + irisRadius * 0.36, dy + irisRadius * 0.34);
+              if (glintDist < irisRadius * 0.16) {
+                char = flicker > 0.3 ? "@" : "#";
+                shade = 255;
+              } else {
+                const rimDark = t > 0.82 ? (1 - t) * 4.5 : 1;
+                const intensity = (0.35 + fiber * 0.55) * rimDark + (flicker - 0.5) * 0.18;
+                shade = Math.max(40, Math.min(245, Math.floor(intensity * 235)));
+                const idx = Math.floor(Math.max(0, Math.min(0.99, intensity)) * CHARS_IRIS.length);
+                char = CHARS_IRIS[idx];
+              }
+            } else {
+              const angle = Math.atan2(y, x);
+              const veinWave = Math.abs(Math.sin(angle * 9 + Math.sin(nx * 10 + ny * 6) * 1.2));
+              const veinMask = Math.abs(nx) > 0.42 && veinWave > 0.935;
+              const edgeShadow = Math.min(1, distToLid * 3.2);
+              const cornerShadow = Math.max(0.2, 1 - Math.pow(Math.abs(nx), 2.4) * 0.78);
+              const scleraNoise = hash2D(c, r + Math.floor(timeStep / 2));
+
+              if (veinMask) {
+                shade = Math.floor((60 + scleraNoise * 55) * edgeShadow);
+                char = CHARS_VEIN[Math.floor(scleraNoise * CHARS_VEIN.length)];
+              } else {
+                const b = edgeShadow * cornerShadow * (0.78 + scleraNoise * 0.22);
+                shade = Math.max(35, Math.min(255, Math.floor(b * 245)));
+                if (b > 0.76) {
+                  char = scleraNoise > 0.5 ? "O" : scleraNoise > 0.25 ? "o" : "0";
+                } else if (b > 0.48) {
+                  char = CHARS_MID[Math.floor(scleraNoise * CHARS_MID.length)];
+                } else {
+                  char = CHARS_DARK[Math.floor(scleraNoise * CHARS_DARK.length)];
+                }
+              }
+            }
+
+            if (char !== " " && hash2D(c + timeStep, r - timeStep) > 0.9965) {
+              char = CHARS_GLITCH[Math.floor(Math.random() * CHARS_GLITCH.length)];
+              shade = 255;
+            }
+
+            if (char !== " ") {
+              ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+              ctx.fillText(char, c * cellW + cellW / 2, r * cellH + cellH / 2);
             }
           }
         }
-      }else{
-        const dx=x-ix, dy=y-iy, d2=dx*dx+dy*dy;
-        if(d2<IR2){
-          const d=Math.sqrt(d2), a=Math.atan2(dy,dx), rr=d/IR;
-          const pe=rP*(1+0.06*hash(Math.floor((a+Math.PI)*7.64)));
-          if(d<pe) continue;
-          const sector=Math.floor((a+Math.PI)/TAU*56), f=hash(sector*3.1+17.7);
-          let base=0.40+0.22*(0.5+0.5*Math.sin(rr*30+f*2))+0.10*Math.sin(a*30+f*TAU);
-          base+=0.16*Math.max(0,Math.cos(a+0.55));
-          if(rr<0.38) base+=0.16*(1-rr/0.38);
-          const ri=Math.floor(rr*9);
-          if(rr>0.88){ base=0.66+0.15*f; ch=hash(idx*2.3)<0.5?CI['0']:CI['O']; }
-          else{
-            ch=ri%3===0?CI['0']:(ri%3===1?CI['o']:CI['O']);
-            const h=hash(idx*5.9+slot*0.5);
-            if(h<0.14) ch=h<0.07?CI['o']:CI['0'];
-            else if(h<0.19) ch=CI['*'];
-            if(Math.cos(a)<-0.45&&hash(idx*7.7)<0.25){ ch=dirCh[((Math.round(a/(Math.PI/4))%4)+4)%4]; base*=0.8; }
-          }
-          al=base*(1+0.30*startle+0.18*stareEnv);
-        }else{
-          const n1=noise[idx];
-          const coarse=hash(Math.floor(x/(cellW*4))*7.31+Math.floor(y/(cellH*3))*13.77);
-          const med=hash(Math.floor(x/(cellW*2))*3.7+Math.floor(y/(cellH*1.5))*57.3);
-          const D=0.34*coarse+0.28*med+0.38*n1;
-          const sh=0.30+0.70*clamp((y-top)/(hh*0.85),0,1);
-          const corner=1-0.5*Math.pow(Math.abs(u),3);
-          const vi=veinI[idx];
-          al=(0.14+0.50*D)*sh*corner;
-          if(vi>0.10){
-            const pulse=0.7+0.3*Math.sin(t*1.4+veinP[idx]);
-            al+=vi*0.55*pulse*sh;
-            ch=vi>0.30?denseCh[Math.floor(hash(idx*6.1)*5)]:veinC[idx];
-          }else if(D>0.74){ ch=denseCh[Math.floor(hash(idx*6.1)*5)]; al+=0.12; }
-          else if(D>0.46){
-            const ang=Math.atan2(y-cy,x-cx);
-            let di=((Math.round(ang/(Math.PI/4))%4)+4)%4;
-            if(hash(idx*8.3)<0.2) di=(di+1)%4;
-            ch=dirCh[di];
-          }else if(D>0.27){
-            const h=hash(idx*4.7);
-            ch=CI[h<0.3?'=':h<0.55?'+':h<0.75?'*':h<0.9?':':';'];
-          }else{
-            const h=hash(idx*4.7);
-            ch=CI[h<0.5?'.':h<0.8?',':'\'']; al*=0.7;
-          }
-          if(hash(idx*9.13+slot)<0.012){ ch=hotCh[Math.floor(hash(idx+slot*3)*6)]; al=Math.max(al,0.5); }
-          if(d2<limb2) al*=0.5;
-        }
       }
-      if(ch<0||al<0.02) continue;
-      al*=(0.84+0.16*Math.sin(t*2.2+phase[idx]))*flickMul;
-      if(hash(idx*13.7+slot)<0.06) ch=(ch+2)%CHARS.length;
-      let xo=0;
-      if(rowGlitch){ xo=glitchShift*cellW; if(hash(idx+slot)<0.3) ch=(ch+3)%CHARS.length; }
-      draw(ch,c*cellW+xo,r*cellH,al);
-    }
-  }
-  if(blinkB<0.85){
-    const knot=(px,py,rx,ry,core)=>{
-      const bc=Math.floor(px/cellW), br=Math.floor(py/cellH);
-      for(let dy=-ry;dy<=ry;dy++)for(let dx=-rx;dx<=rx;dx++){
-        const c=bc+dx, r=br+dy;
-        if(c<0||c>=cols||r<0||r>=rows)continue;
-        const yy=(r+0.5)*cellH;
-        if(yy<topArr[c]+upTh||yy>botArr[c]-loTh)continue;
-        const edge=Math.abs(dx)===rx||Math.abs(dy)===ry;
-        draw(edge?CI['#']:CI['@'],c*cellW,r*cellH,core*(edge?0.55:1)*(0.8+0.2*Math.sin(t*9+dx*1.3+dy))*flickMul);
-      }
-    };
-    knot(ix-IR*0.30, iy-IR*0.33, 1,1, 0.90);
-    knot(ix-IR*1.05, iy-IR*0.60, 2,1, 0.80);
-    knot(ix-IR*0.80, iy-IR*0.26, 1,1, 0.55);
-  }
-  ctx.globalAlpha=0.5;
-  ctx.save();
-  ctx.translate(hash(frame)*9,hash(frame+7)*9);
-  ctx.fillStyle=grain[(frame>>1)&3];
-  ctx.fillRect(-12,-12,W+24,H+24);
-  ctx.restore();
-  ctx.globalAlpha=1;
-}
 
-function frameLoop(now){
-  raf=requestAnimationFrame(frameLoop);
-  const t=now/1000, dt=Math.min(0.05,Math.max(0.001,t-lastT));
-  lastT=t; update(t,dt); render(t,dt);
-}
-function syncLoop(){
-  const should=heroVisible&&!document.hidden;
-  if(should&&!raf){ lastT=performance.now()/1000; raf=requestAnimationFrame(frameLoop); }
-  else if(!should&&raf){ cancelAnimationFrame(raf); raf=0; }
-}
-new IntersectionObserver(es=>{ heroVisible=es[0].isIntersecting; syncLoop(); },{threshold:0.02}).observe(hero);
-document.addEventListener('visibilitychange',syncLoop);
-resize();
-pointer.x=W/2; pointer.y=H/2;
-nextBlink=performance.now()/1000+2.5;
-syncLoop();
-let rT=0;
-window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(resize,150);});
-
-/* ============================================================
-   ЧАСТЬ 2. ДОСЬЕ: плавный вылет текста, печатная машинка,
-   подсказка скролла, запасное фото.
-   ============================================================ */
-function typeIt(el){
-  const full=el.dataset.type, out=el.querySelector('.tw');
-  if(REDUCED){ out.textContent=full; return; }
-  out.textContent=''; let i=0;
-  const id=setInterval(()=>{
-    out.textContent=full.slice(0,++i);
-    if(i>=full.length) clearInterval(id);
-  },26);
-}
-const io=new IntersectionObserver(entries=>{
-  for(const en of entries){
-    if(!en.isIntersecting) continue;
-    const el=en.target;
-    el.classList.add('in');
-    if(el.dataset.type) typeIt(el);
-    io.unobserve(el);
-  }
-},{threshold:0.15,rootMargin:'0px 0px -8% 0px'});
-document.querySelectorAll('[data-reveal]').forEach(el=>io.observe(el));
-
-const hint=document.querySelector('.hint');
-window.addEventListener('scroll',()=>{
-  hint.classList.toggle('hide',window.scrollY>50);
-},{passive:true});
-
-const photo=document.getElementById('photo'), fb=document.getElementById('photoFallback');
-function photoFail(){ photo.style.display='none'; fb.hidden=false; }
-photo.addEventListener('error',photoFail);
-if(photo.complete&&photo.naturalWidth===0) photoFail();
-})();
-</script>
+      resize();
+      requestAnimationFrame(render);
+    })();
+  </script>
 </body>
 </html>
 ```[cite: 5]
