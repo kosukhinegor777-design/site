@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Добрый Максим</title>
+  <style>
+    /* Строгая чёрно-белая стилистика: #000000, #FFFFFF и оттенки серого */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: #000000;
+    }
+
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: "Courier New", Courier, monospace;
+      overflow-x: hidden;
+      overflow-y: auto;
+      user-select: none;
+    }
+
+    /* Первая секция: глаз на весь экран (100vw × 100vh) */
+    .eye-hero {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: crosshair;
+      background: #000000;
+    }
+
+    #eyeCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      filter: contrast(1.15);
+    }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      font-size: 12px;
+      letter-spacing: 0.25em;
+      color: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      animation: hintPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.25; transform: translate(-50%, 0); }
+      50% { opacity: 0.75; transform: translate(-50%, 5px); }
+    }
+
+    /* Скан-линии, виньетка и шум поверх всего окна */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 20;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0) 0px,
+        rgba(255, 255, 255, 0) 2px,
+        rgba(0, 0, 0, 0.38) 3px,
+        rgba(0, 0, 0, 0.38) 4px
+      );
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 21;
+      background: radial-gradient(
+        circle at center,
+        rgba(0, 0, 0, 0) 35%,
+        rgba(0, 0, 0, 0.6) 78%,
+        rgba(0, 0, 0, 0.96) 100%
+      );
+      animation: screenFlicker 6s infinite;
+    }
+
+    .noise {
+      position: fixed;
+      inset: -10%;
+      width: 120%;
+      height: 120%;
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0.08;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: noiseShift 0.18s steps(2) infinite;
+    }
+
+    @keyframes screenFlicker {
+      0%, 100% { opacity: 1; }
+      9% { opacity: 0.94; }
+      10% { opacity: 0.72; }
+      11% { opacity: 0.96; }
+      38% { opacity: 1; }
+      39% { opacity: 0.8; }
+      40% { opacity: 1; }
+      74% { opacity: 0.95; }
+      75% { opacity: 0.65; }
+      76% { opacity: 0.98; }
+    }
+
+    @keyframes noiseShift {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-2%, 1%); }
+      50% { transform: translate(1%, -2%); }
+      75% { transform: translate(2%, 2%); }
+      100% { transform: translate(-1%, -1%); }
+    }
+
+    /* Вторая секция: карточка персонажа */
+    .dossier {
+      position: relative;
+      z-index: 5;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 96px 28px 140px;
+      user-select: text;
+    }
+
+    /* Шапка: слева текст, справа фото */
+    .header-block {
+      display: flex;
+      gap: 36px;
+      align-items: flex-start;
+    }
+
+    .meta-col {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .portrait-frame {
+      width: 260px;
+      flex: 0 0 260px;
+      border: 1px solid #444444;
+      background: #0c0c0c;
+      padding: 6px;
+      position: sticky;
+      top: 32px;
+    }
+
+    .portrait-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      filter: grayscale(100%) contrast(1.22) brightness(0.95);
+    }
+
+    /* Запасной ч/б ASCII-портрет, если файл maxim.jpg не найден */
+    .portrait-fallback {
+      display: none;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #050505;
+      border: 1px dashed #333333;
+      color: #8c8c8c;
+      font-size: 11px;
+      line-height: 1.3;
+      padding: 12px;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+
+    .portrait-frame.is-missing img {
+      display: none;
+    }
+
+    .portrait-frame.is-missing .portrait-fallback {
+      display: flex;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid #2b2b2b;
+      margin: 44px 0;
+    }
+
+    /* Плавный вылет элементов при скролле */
+    .reveal {
+      opacity: 0;
+      transform: translateY(34px);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    h1 {
+      font-size: clamp(28px, 4.5vw, 44px);
+      letter-spacing: 0.12em;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 14px;
+    }
+
+    .class-line {
+      font-size: 14px;
+      color: #b8b8b8;
+      border-left: 2px solid #666666;
+      padding-left: 12px;
+      margin-bottom: 20px;
+    }
+
+    .lead-text {
+      font-size: 15px;
+      line-height: 1.75;
+      color: #dcdcdc;
+    }
+
+    h2 {
+      font-size: 18px;
+      letter-spacing: 0.2em;
+      color: #ffffff;
+      margin-bottom: 24px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333333;
+    }
+
+    .skills-list {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .skill-item {
+      border: 1px solid #222222;
+      background: #070707;
+      padding: 18px 20px;
+    }
+
+    .skill-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .skill-desc {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #c4c4c4;
+    }
+
+    .prose-block p {
+      font-size: 15px;
+      line-height: 1.8;
+      color: #d4d4d4;
+      margin-bottom: 18px;
+    }
+
+    .epilogue {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px dashed #3a3a3a;
+      color: #ffffff;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+    }
+
+    @media (max-width: 720px) {
+      .header-block {
+        flex-direction: column-reverse;
+        gap: 24px;
+      }
+      .portrait-frame {
+        position: static;
+        width: 100%;
+        flex: none;
+        max-width: 300px;
+      }
+      .dossier {
+        padding: 72px 20px 110px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Главный экран с ASCII-глазом -->
+  <section class="eye-hero" aria-label="Наблюдающий глаз">
+    <canvas id="eyeCanvas"></canvas>
+    <div class="scroll-hint">▼ SCROLL ▼</div>
+  </section>
+
+  <!-- Атмосферные слои поверх экрана -->
+  <div class="scanlines"></div>
+  <div class="vignette"></div>
+  <div class="noise"></div>
+
+  <!-- Прокручиваемый блок с карточкой и текстом -->
+  <main class="dossier" id="maxim">
+    <div class="header-block reveal">
+      <div class="meta-col">
+        <h1>ДОБРЫЙ МАКСИМ</h1>
+        <div class="class-line">Класс: Целитель-поддержка. Уровень: человеческий.</div>
+        <p class="lead-text">
+          Максим — парень с короткой стрижкой, лёгкой щетиной и спокойным, чуть задумчивым взглядом.
+          Коричневая рубашка в рубчик поверх белой футболки, чёрный ремень сумки через плечо, в руке — электронная сигарета.
+          Он не позирует — просто стоит на площади, пока где-то на фоне проходит чья-то жизнь.
+        </p>
+      </div>
+
+      <div class="portrait-frame" id="portraitFrame">
+        <!-- Браузер не подставляет прикреплённые картинки сам: положи фото рядом как maxim.jpg или вставь data:image/jpeg;base64,... -->
+        <img id="maximPhoto" src="maxim.jpg" alt="Добрый Максим">
+        <div class="portrait-fallback">
+          <div>[ NO IMAGE: maxim.jpg ]</div>
+          <div>Положи файл фото рядом с HTML как <strong>maxim.jpg</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider reveal">
+
+    <section class="reveal">
+      <h2>СПОСОБНОСТИ</h2>
+      <div class="skills-list">
+        <article class="skill-item reveal">
+          <div class="skill-title">«Дымное лечение» (активная)</div>
+          <p class="skill-desc">
+            Максим выдыхает дым прямо в игрока — тот восстанавливает здоровье. Чем гуще дым, тем больше HP.
+            Работает на союзниках, на себе и на случайных прохожих.
+          </p>
+        </article>
+
+        <article class="skill-item reveal">
+          <div class="skill-title">«Тихий взгляд» (пассивная)</div>
+          <p class="skill-desc">
+            Автоматически определяет, у кого из команды низкое HP, даже если тот молчит. Подсвечивает цель.
+          </p>
+        </article>
+
+        <article class="skill-item reveal">
+          <div class="skill-title">«Слушатель» (активная)</div>
+          <p class="skill-desc">
+            Пока Максим слушает, игрок не может умереть: снимает дебафф «никому не нужно», восстанавливает ману
+            и даёт +100 к спокойствию. Длится, пока игрок говорит.
+          </p>
+        </article>
+
+        <article class="skill-item reveal">
+          <div class="skill-title">«Оказаться рядом» (ультимейт)</div>
+          <p class="skill-desc">
+            Мгновенно перемещается к раненому союзнику. Кулдаун — до следующей беды. Не читает нотаций, просто лечит.
+          </p>
+        </article>
+
+        <article class="skill-item reveal">
+          <div class="skill-title">«Не осуждать» (пассивная)</div>
+          <p class="skill-desc">
+            Иммунитет к чужому осуждению. Включается автоматически, когда игрок ошибается.
+          </p>
+        </article>
+
+        <article class="skill-item reveal">
+          <div class="skill-title">«Помочь, даже если не уверен» (базовая)</div>
+          <p class="skill-desc">
+            Запускается по кнопке. Максим пытается помочь любым доступным способом: подскажет, подержит, проводит,
+            подождёт, отдаст рубашку. Если не получилось — попробует ещё раз.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <hr class="divider reveal">
+
+    <section class="prose-block reveal">
+      <h2>ПОМОЩЬ</h2>
+      <p>
+        Максим не спасает мир — он спасает вечера. Не обещает невозможного, но делает то, что может.
+        Мир, по его мнению, держится на мелочах: на тёплом слове, на дымке вечернего разговора, на человеке,
+        который оказался рядом вовремя.
+      </p>
+      <p class="epilogue">
+        Если встретите Максима — вы сразу поймёте: с ним можно быть собой.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // --- Проверка загрузки фото ---
+      const maximPhoto = document.getElementById("maximPhoto");
+      const portraitFrame = document.getElementById("portraitFrame");
+      maximPhoto.addEventListener("error", () => {
+        portraitFrame.classList.add("is-missing");
+      });
+
+      // --- 1. Плавный вылет блоков при прокрутке вниз ---
+      const revealEls = document.querySelectorAll(".reveal");
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      );
+      revealEls.forEach((el) => observer.observe(el));
+
+      // --- 2. Исходный чёрно-белый ASCII-глаз на canvas ---
+      const canvas = document.getElementById("eyeCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      const CHARS_DARK = " .'`:-_";
+      const CHARS_MID = "=+*oO/\\|;i!";
+      const CHARS_IRIS = "0O@#%&$*+=:/\\|";
+      const CHARS_VEIN = "/\\|_~-;=*";
+      const CHARS_GLITCH = "@#%&0O$*?!";
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let cellW = 10;
+      let cellH = 14;
+      let cols = 0;
+      let rows = 0;
+      let fontSize = 14;
+
+      const targetGaze = { x: 0, y: 0 };
+      const currentGaze = { x: 0, y: 0 };
+      let isMouseInside = false;
+
+      let blinkAmount = 0;
+      let blinkState = "idle";
+      let nextBlinkTime = performance.now() + 2800 + Math.random() * 4000;
+      let lastFrameTime = 0;
+      let jitterTimer = 0;
+      let jitterX = 0;
+      let jitterY = 0;
+
+      function hash2D(x, y) {
+        const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        fontSize = Math.max(9, Math.min(18, Math.floor(Math.min(width / 72, height / 34))));
+        cellW = fontSize * 0.62;
+        cellH = fontSize * 1.05;
+        cols = Math.ceil(width / cellW);
+        rows = Math.ceil(height / cellH);
+
+        ctx.font = `bold ${fontSize}px "Courier New", Courier, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+      }
+
+      window.addEventListener("mousemove", (e) => {
+        isMouseInside = true;
+        const nx = (e.clientX / width - 0.5) * 2;
+        const ny = (e.clientY / height - 0.5) * 2;
+        const dist = Math.hypot(nx, ny);
+        if (dist > 1) {
+          targetGaze.x = nx / dist;
+          targetGaze.y = ny / dist;
+        } else {
+          targetGaze.x = nx;
+          targetGaze.y = ny;
+        }
+      });
+
+      document.addEventListener("mouseleave", () => {
+        isMouseInside = false;
+        targetGaze.x = 0;
+        targetGaze.y = 0;
+      });
+
+      window.addEventListener("blur", () => {
+        isMouseInside = false;
+        targetGaze.x = 0;
+        targetGaze.y = 0;
+      });
+
+      window.addEventListener("resize", resize);
+
+      function updateBlink(now) {
+        if (blinkState === "idle" && now >= nextBlinkTime) {
+          blinkState = "closing";
+        }
+        if (blinkState === "closing") {
+          blinkAmount += 0.22;
+          if (blinkAmount >= 1) {
+            blinkAmount = 1;
+            blinkState = "opening";
+          }
+        } else if (blinkState === "opening") {
+          blinkAmount -= 0.14;
+          if (blinkAmount <= 0) {
+            blinkAmount = 0;
+            blinkState = "idle";
+            nextBlinkTime = now + (Math.random() < 0.2 ? 220 : 3200 + Math.random() * 5200);
+          }
+        }
+      }
+
+      function render(now) {
+        requestAnimationFrame(render);
+        if (now - lastFrameTime < 32) return;
+        lastFrameTime = now;
+
+        updateBlink(now);
+
+        const ease = isMouseInside ? 0.14 : 0.06;
+        currentGaze.x += (targetGaze.x - currentGaze.x) * ease;
+        currentGaze.y += (targetGaze.y - currentGaze.y) * ease;
+
+        jitterTimer++;
+        if (jitterTimer % 7 === 0) {
+          jitterX = (Math.random() - 0.5) * 0.035;
+          jitterY = (Math.random() - 0.5) * 0.035;
+        }
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, width, height);
+
+        const cx = cols / 2;
+        const cy = rows / 2;
+
+        const eyeHalfW = Math.min(cols * 0.44, rows * 0.85 * (cellH / cellW));
+        const eyeHalfH = eyeHalfW * 0.42 * (cellW / cellH);
+
+        const lookX = (currentGaze.x + jitterX) * eyeHalfW * 0.42;
+        const lookY = (currentGaze.y + jitterY) * eyeHalfH * 0.34;
+
+        const irisRadius = eyeHalfH * 0.92;
+        const pupilRadius = irisRadius * (0.34 + Math.sin(now * 0.0023) * 0.03);
+
+        const timeStep = Math.floor(now / 90);
+        const aspect = cellH / cellW;
+
+        for (let r = 0; r < rows; r++) {
+          const y = r - cy;
+          for (let c = 0; c < cols; c++) {
+            const x = c - cx;
+
+            const nx = x / eyeHalfW;
+            const ny = y / eyeHalfH;
+
+            if (Math.abs(nx) > 1.35 || Math.abs(ny) > 1.65) {
+              const n = hash2D(c, r + timeStep * 0.1);
+              if (n > 0.992) {
+                ctx.fillStyle = "#2b2b2b";
+                ctx.fillText(CHARS_DARK[Math.floor(n * 100) % CHARS_DARK.length], c * cellW + cellW / 2, r * cellH + cellH / 2);
+              }
+              continue;
+            }
+
+            const eyelidArch = Math.max(0, 1 - nx * nx);
+            const openFactor = Math.max(0.03, 1 - blinkAmount);
+            const lidLimit = Math.pow(eyelidArch, 0.72) * openFactor;
+            const distToLid = lidLimit - Math.abs(ny);
+
+            if (distToLid < 0) {
+              const outerDist = -distToLid;
+              if (outerDist < 0.22 && Math.abs(nx) < 1.08) {
+                const edgeNoise = hash2D(c * 2.1, r * 3.7 + timeStep * 0.03);
+                const lum = Math.floor(170 - outerDist * 550 + edgeNoise * 40);
+                const shade = Math.max(25, Math.min(230, lum));
+                ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+                const ch = edgeNoise > 0.65 ? "#" : edgeNoise > 0.35 ? "=" : "-";
+                ctx.fillText(ch, c * cellW + cellW / 2, r * cellH + cellH / 2);
+              } else if (outerDist < 0.85 && Math.abs(nx) < 1.25) {
+                const crease = Math.sin((Math.abs(ny) - lidLimit) * 14 + Math.sin(nx * 5) * 0.6);
+                const n = hash2D(c, r + Math.floor(timeStep / 3));
+                if (crease > 0.62 && n > 0.35) {
+                  const shade = Math.floor(45 + n * 45);
+                  ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+                  ctx.fillText(n > 0.7 ? "_" : "-", c * cellW + cellW / 2, r * cellH + cellH / 2);
+                } else if (n > 0.92) {
+                  ctx.fillStyle = "#262626";
+                  ctx.fillText(".", c * cellW + cellW / 2, r * cellH + cellH / 2);
+                }
+              }
+              continue;
+            }
+
+            const dx = (x - lookX) / aspect;
+            const dy = y - lookY;
+            const distIris = Math.hypot(dx, dy);
+
+            let char = " ";
+            let shade = 255;
+
+            if (distIris < pupilRadius) {
+              const glintDist = Math.hypot(dx + pupilRadius * 0.38, dy + pupilRadius * 0.35);
+              if (glintDist < pupilRadius * 0.32) {
+                char = "@";
+                shade = 255;
+              } else {
+                const pNoise = hash2D(c + timeStep * 0.2, r);
+                if (pNoise > 0.94) {
+                  char = ".";
+                  shade = 70;
+                } else {
+                  char = " ";
+                  shade = 0;
+                }
+              }
+            } else if (distIris < irisRadius) {
+              const angle = Math.atan2(dy, dx);
+              const t = (distIris - pupilRadius) / (irisRadius - pupilRadius);
+              const fiber = Math.sin(angle * 22 + Math.sin(distIris * 0.9) * 1.4) * 0.5 + 0.5;
+              const flicker = hash2D(c, r + timeStep * 0.35);
+
+              const glintDist = Math.hypot(dx + irisRadius * 0.36, dy + irisRadius * 0.34);
+              if (glintDist < irisRadius * 0.16) {
+                char = flicker > 0.3 ? "@" : "#";
+                shade = 255;
+              } else {
+                const rimDark = t > 0.82 ? (1 - t) * 4.5 : 1;
+                const intensity = (0.35 + fiber * 0.55) * rimDark + (flicker - 0.5) * 0.18;
+                shade = Math.max(40, Math.min(245, Math.floor(intensity * 235)));
+                const idx = Math.floor(Math.max(0, Math.min(0.99, intensity)) * CHARS_IRIS.length);
+                char = CHARS_IRIS[idx];
+              }
+            } else {
+              const angle = Math.atan2(y, x);
+              const veinWave = Math.abs(Math.sin(angle * 9 + Math.sin(nx * 10 + ny * 6) * 1.2));
+              const veinMask = Math.abs(nx) > 0.42 && veinWave > 0.935;
+              const edgeShadow = Math.min(1, distToLid * 3.2);
+              const cornerShadow = Math.max(0.2, 1 - Math.pow(Math.abs(nx), 2.4) * 0.78);
+              const scleraNoise = hash2D(c, r + Math.floor(timeStep / 2));
+
+              if (veinMask) {
+                shade = Math.floor((60 + scleraNoise * 55) * edgeShadow);
+                char = CHARS_VEIN[Math.floor(scleraNoise * CHARS_VEIN.length)];
+              } else {
+                const b = edgeShadow * cornerShadow * (0.78 + scleraNoise * 0.22);
+                shade = Math.max(35, Math.min(255, Math.floor(b * 245)));
+                if (b > 0.76) {
+                  char = scleraNoise > 0.5 ? "O" : scleraNoise > 0.25 ? "o" : "0";
+                } else if (b > 0.48) {
+                  char = CHARS_MID[Math.floor(scleraNoise * CHARS_MID.length)];
+                } else {
+                  char = CHARS_DARK[Math.floor(scleraNoise * CHARS_DARK.length)];
+                }
+              }
+            }
+
+            if (char !== " " && hash2D(c + timeStep, r - timeStep) > 0.9965) {
+              char = CHARS_GLITCH[Math.floor(Math.random() * CHARS_GLITCH.length)];
+              shade = 255;
+            }
+
+            if (char !== " ") {
+              ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+              ctx.fillText(char, c * cellW + cellW / 2, r * cellH + cellH / 2);
+            }
+          }
+        }
+      }
+
+      resize();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
