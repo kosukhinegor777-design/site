@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Добрый Максим</title>
+  <title>Добрый Максим // Злой Максим</title>
   <style>
     /* Строгая чёрно-белая стилистика: #000000, #FFFFFF и оттенки серого */
     * {
@@ -36,6 +36,15 @@
 
     a { color: #8a8a8a; }
     a:focus-visible { outline: 1px dashed #8a8a8a; outline-offset: 3px; }
+
+    /* Выделение удалённых данных: жирный и крупнее основного текста */
+    .redacted {
+      font-weight: 900;
+      font-size: 1.18em;
+      color: #ffffff;
+      letter-spacing: 0.06em;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+    }
 
     /* Первая секция: глаз на весь экран (100vw × 100vh) */
     .eye-hero {
@@ -141,7 +150,7 @@
       100% { transform: translate(-1%, -1%); }
     }
 
-    /* Вторая секция: досье с элементами из второго HTML (без полос статуса) */
+    /* Досье */
     .dossier {
       position: relative;
       z-index: 5;
@@ -149,6 +158,11 @@
       margin: 0 auto;
       padding: clamp(70px, 11vh, 130px) 24px 80px;
       user-select: text;
+    }
+
+    .dossier-alt {
+      padding-top: clamp(48px, 8vh, 90px);
+      border-top: 1px dashed #333333;
     }
 
     .bridge {
@@ -192,6 +206,20 @@
       margin-bottom: 34px;
     }
 
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px 18px;
+      margin-bottom: 34px;
+      padding: 16px 18px;
+      border: 1px solid #2b2b2b;
+      background: #070707;
+      font-size: 13px;
+      color: #b9b9b9;
+    }
+
+    .meta-grid span { color: #ffffff; }
+
     .caret {
       display: inline-block;
       margin-left: 2px;
@@ -226,6 +254,8 @@
       border-color: #7a7a7a;
       box-shadow: 0 0 44px rgba(255, 255, 255, 0.08);
     }
+
+    figure.alt-tilt { transform: rotate(1.3deg); }
 
     figure img {
       display: block;
@@ -424,7 +454,7 @@
   </style>
 </head>
 <body>
-  <!-- Главный экран с твоим ASCII-глазом -->
+  <!-- Главный экран с ASCII-глазом -->
   <section class="eye-hero" id="hero" aria-label="Наблюдающий глаз">
     <canvas id="eyeCanvas"></canvas>
     <a class="scroll-hint" id="scrollHint" href="#dossier">▼ SCROLL ▼</a>
@@ -435,7 +465,7 @@
   <div class="vignette"></div>
   <div class="noise"></div>
 
-  <!-- Нижняя часть из второго HTML (без полос статуса HP / МАНА / СПОКОЙСТВИЕ) -->
+  <!-- Досье 1: Добрый Максим -->
   <main class="dossier" id="dossier">
     <p class="bridge" data-reveal>оно смотрело не на тебя. оно смотрело на него.</p>
 
@@ -514,18 +544,110 @@
       <p data-reveal>Максим не спасает мир — он спасает вечера. Не обещает невозможного, но делает то, что может. Мир, по его мнению, держится на мелочах: на тёплом слове, на дымке вечернего разговора, на человеке, который оказался рядом вовремя.</p>
       <p class="final" data-reveal>Если встретите Максима — вы сразу поймёте: с ним можно быть собой.<span class="caret">█</span></p>
     </section>
+  </main>
+
+  <!-- Досье 2: Злой Максим -->
+  <section class="dossier dossier-alt" id="evil-maxim" aria-label="Досье Злой Максим">
+    <p class="bridge" data-reveal>оно вернулось. но имя уже не совпадает.</p>
+
+    <header>
+      <p class="overline" data-reveal>// ДОСЬЕ · АНОМАЛИЯ</p>
+      <h1 data-reveal>ЗЛОЙ МАКСИМ</h1>
+      <div class="meta-grid" data-reveal>
+        <div>Статус: <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span></div>
+        <div>Классификация: <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span></div>
+        <div>Вид: <span>НЕ ЧЕЛОВЕК</span></div>
+        <div>Уровень угрозы: <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span></div>
+        <div>Состояние: <span>НЕСТАБИЛЬНОЕ</span></div>
+      </div>
+    </header>
+
+    <section class="intro">
+      <figure class="alt-tilt" data-reveal>
+        <img id="photoEvil" src="zloi-maxim.jpg" alt="Злой Максим в поле маков на закате" loading="lazy" decoding="async">
+        <pre id="photoEvilFallback" class="photo-fallback" hidden>
+      .-====-.
+     /  ====  \
+    |  [////]  |
+     \  .~~.  /
+  .---'-....-'---.
+ /   /        \   \
+/   /  ______  \   \
+|  /  |      |  \  |
+| /   |______|   \ |
+|/________________\|
+
+[ фото не загрузилось ]</pre>
+        <figcaption>ФОТО 02 // ЗАКАТ, ПОЛЕ МАКОВ</figcaption>
+      </figure>
+      <p class="lead" data-reveal style="--i:1">
+        Он стоит в поле алых маков на закате. Тёмно-синий супергеройский костюм с золотистыми наплечниками,
+        рельефной грудью и красным плащом за спиной. Золотая пряжка на поясе. Голова опущена, короткая стрижка
+        слегка взъерошена, лёгкая щетина. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span> — на месте глаз чёрная полоса, и в ней ничего не отражается.
+        В руках он бережно держит маленький красный мак — но пальцы дрожат, сжимают слишком сильно, лепестки уже смяты.
+        Над горизонтом — закатное небо с оранжевой полосой и серыми облаками. Он не стоит на месте. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.
+        Он дёргается, оглядывается, снова замирает — и снова дёргается. Он ждёт, пока вы подойдёте ближе. Или не ждёт. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.
+      </p>
+    </section>
+
+    <section class="abilities">
+      <h2 data-reveal><span class="br">[</span>ПОВЕДЕНИЕ<span class="br">]</span></h2>
+      <div class="grid">
+        <article class="card" data-reveal style="--i:0">
+          <div class="card-top"><span class="glyph">##</span><h3>«Маскировка»</h3><span class="chip">ПАССИВНАЯ</span></div>
+          <p>Выглядит как человек. Говорит как человек. Помнит, как зовут людей. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>. Но что-то в нём не так — слишком резкий, слишком громкий, слишком близко подходит. Он не дышит, когда вы смотрите. Когда вы отворачиваетесь — <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+          <span class="idx">01</span>
+        </article>
+        <article class="card" data-reveal style="--i:1">
+          <div class="card-top"><span class="glyph">!</span><h3>«Имитация помощи»</h3><span class="chip">АКТИВНАЯ</span></div>
+          <p>Подходит, когда вам плохо. Предлагает помощь. Помогает — слишком быстро, слишком крепко, слишком навязчиво. После этого вы чувствуете себя хуже, чем до. Он не лечит — он запоминает. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+          <span class="idx">02</span>
+        </article>
+        <article class="card" data-reveal style="--i:2">
+          <div class="card-top"><span class="glyph">(x)</span><h3>«Тихий взгляд»</h3><span class="chip">ПАССИВНАЯ</span></div>
+          <p>Смотрит дольше, чем нужно. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>. Если вы обернётесь — он уже смотрит в другую сторону. Если вы не обернётесь — <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>. Иногда он смеётся без причины. Иногда замолкает на полуслове.</p>
+          <span class="idx">03</span>
+        </article>
+        <article class="card" data-reveal style="--i:3">
+          <div class="card-top"><span class="glyph">==</span><h3>«Слушатель»</h3><span class="chip">АКТИВНАЯ</span></div>
+          <p>Слушает всё, что вы говорите. Перебивает. Запоминает. Иногда повторяет ваши слова вашим же голосом — проверяет реакцию. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+          <span class="idx">04</span>
+        </article>
+        <article class="card" data-reveal style="--i:4">
+          <div class="card-top"><span class="glyph">&gt;&gt;</span><h3>«Оказаться рядом»</h3><span class="chip ult">УЛЬТИМЕЙТ</span></div>
+          <p>Всегда оказывается там, где вы вот-вот окажетесь. Не преследует — просто уже стоит, слишком близко, дышит в лицо. Кулдаун — до следующей вашей ошибки. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+          <span class="idx">05</span>
+        </article>
+        <article class="card" data-reveal style="--i:5">
+          <div class="card-top"><span class="glyph">[?]</span><h3>«Не осуждать»</h3><span class="chip">ПАССИВНАЯ</span></div>
+          <p>Никогда не осуждает. Никогда не спорит. Соглашается со всем — слишком быстро, слишком громко. Это и пугает. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+          <span class="idx">06</span>
+        </article>
+        <article class="card" data-reveal style="--i:6">
+          <div class="card-top"><span class="glyph">+</span><h3>«Помочь, даже если не уверен»</h3><span class="chip">БАЗОВАЯ</span></div>
+          <p>Всегда пытается помочь. Иногда помогает. Но после помощи в поле маков становится на один цветок меньше, а вы не помните, почему. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+          <span class="idx">07</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="help">
+      <h2 data-reveal><span class="br">[</span>ПОМОЩЬ<span class="br">]</span></h2>
+      <p data-reveal>Он не спасает мир. Он его ломает. Не обещает невозможного — просто делает то, что может, и вы почему-то не можете отказаться. Мир, по его мнению, держится на мелочах: на тёплом слове, сказанном чужим голосом, на дымке вечернего разговора, на человеке, который оказался рядом — и не уходит, хотя вы его не звали. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.</p>
+      <p class="final" data-reveal>Если встретите Злого Максима — вы не сразу поймёте, что он не человек. Но потом поймёте. <span class="redacted">[ДАННЫЕ УДАЛЕНЫ]</span>.<span class="caret">█</span></p>
+    </section>
 
     <footer>
       <a href="#hero">↑ ВЕРНУТЬСЯ К ГЛАЗУ</a>
       <span>КОНЕЦ ЗАПИСИ · ОНО ВСЁ ЕЩЁ СМОТРИТ</span>
     </footer>
-  </main>
+  </section>
 
   <script>
     (() => {
       const REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      // --- 1. Плавный вылет блоков и печатная машинка для досье ---
+      // --- 1. Плавный вылет блоков и печатная машинка ---
       function typeIt(el) {
         const full = el.dataset.type;
         const out = el.querySelector(".tw");
@@ -561,16 +683,16 @@
         }, { passive: true });
       }
 
-      const photo = document.getElementById("photo");
-      const fb = document.getElementById("photoFallback");
-      function photoFail() {
-        if (photo) photo.style.display = "none";
-        if (fb) fb.hidden = false;
+      function bindFallback(imgId, fbId) {
+        const img = document.getElementById(imgId);
+        const fb = document.getElementById(fbId);
+        if (!img || !fb) return;
+        const fail = () => { img.style.display = "none"; fb.hidden = false; };
+        img.addEventListener("error", fail);
+        if (img.complete && img.naturalWidth === 0) fail();
       }
-      if (photo) {
-        photo.addEventListener("error", photoFail);
-        if (photo.complete && photo.naturalWidth === 0) photoFail();
-      }
+      bindFallback("photo", "photoFallback");
+      bindFallback("photoEvil", "photoEvilFallback");
 
       // --- 2. Твой чёрно-белый ASCII-глаз на canvas ---
       const canvas = document.getElementById("eyeCanvas");
@@ -582,26 +704,14 @@
       const CHARS_VEIN = "/\\|_~-;=*";
       const CHARS_GLITCH = "@#%&0O$*?!";
 
-      let width = 0;
-      let height = 0;
-      let dpr = 1;
-      let cellW = 10;
-      let cellH = 14;
-      let cols = 0;
-      let rows = 0;
-      let fontSize = 14;
-
+      let width = 0, height = 0, dpr = 1, cellW = 10, cellH = 14, cols = 0, rows = 0, fontSize = 14;
       const targetGaze = { x: 0, y: 0 };
       const currentGaze = { x: 0, y: 0 };
       let isMouseInside = false;
 
-      let blinkAmount = 0;
-      let blinkState = "idle";
+      let blinkAmount = 0, blinkState = "idle";
       let nextBlinkTime = performance.now() + 2800 + Math.random() * 4000;
-      let lastFrameTime = 0;
-      let jitterTimer = 0;
-      let jitterX = 0;
-      let jitterY = 0;
+      let lastFrameTime = 0, jitterTimer = 0, jitterX = 0, jitterY = 0;
 
       function hash2D(x, y) {
         const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
@@ -612,7 +722,6 @@
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         width = window.innerWidth;
         height = window.innerHeight;
-
         canvas.width = Math.floor(width * dpr);
         canvas.height = Math.floor(height * dpr);
         canvas.style.width = `${width}px`;
@@ -624,7 +733,6 @@
         cellH = fontSize * 1.05;
         cols = Math.ceil(width / cellW);
         rows = Math.ceil(height / cellH);
-
         ctx.font = `bold ${fontSize}px "Courier New", Courier, monospace`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -635,39 +743,19 @@
         const nx = (e.clientX / width - 0.5) * 2;
         const ny = (e.clientY / height - 0.5) * 2;
         const dist = Math.hypot(nx, ny);
-        if (dist > 1) {
-          targetGaze.x = nx / dist;
-          targetGaze.y = ny / dist;
-        } else {
-          targetGaze.x = nx;
-          targetGaze.y = ny;
-        }
+        targetGaze.x = dist > 1 ? nx / dist : nx;
+        targetGaze.y = dist > 1 ? ny / dist : ny;
       });
 
-      document.addEventListener("mouseleave", () => {
-        isMouseInside = false;
-        targetGaze.x = 0;
-        targetGaze.y = 0;
-      });
-
-      window.addEventListener("blur", () => {
-        isMouseInside = false;
-        targetGaze.x = 0;
-        targetGaze.y = 0;
-      });
-
+      document.addEventListener("mouseleave", () => { isMouseInside = false; targetGaze.x = 0; targetGaze.y = 0; });
+      window.addEventListener("blur", () => { isMouseInside = false; targetGaze.x = 0; targetGaze.y = 0; });
       window.addEventListener("resize", resize);
 
       function updateBlink(now) {
-        if (blinkState === "idle" && now >= nextBlinkTime) {
-          blinkState = "closing";
-        }
+        if (blinkState === "idle" && now >= nextBlinkTime) blinkState = "closing";
         if (blinkState === "closing") {
           blinkAmount += 0.22;
-          if (blinkAmount >= 1) {
-            blinkAmount = 1;
-            blinkState = "opening";
-          }
+          if (blinkAmount >= 1) { blinkAmount = 1; blinkState = "opening"; }
         } else if (blinkState === "opening") {
           blinkAmount -= 0.14;
           if (blinkAmount <= 0) {
@@ -684,7 +772,6 @@
         lastFrameTime = now;
 
         updateBlink(now);
-
         const ease = isMouseInside ? 0.14 : 0.06;
         currentGaze.x += (targetGaze.x - currentGaze.x) * ease;
         currentGaze.y += (targetGaze.y - currentGaze.y) * ease;
@@ -698,18 +785,13 @@
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, width, height);
 
-        const cx = cols / 2;
-        const cy = rows / 2;
-
+        const cx = cols / 2, cy = rows / 2;
         const eyeHalfW = Math.min(cols * 0.44, rows * 0.85 * (cellH / cellW));
         const eyeHalfH = eyeHalfW * 0.42 * (cellW / cellH);
-
         const lookX = (currentGaze.x + jitterX) * eyeHalfW * 0.42;
         const lookY = (currentGaze.y + jitterY) * eyeHalfH * 0.34;
-
         const irisRadius = eyeHalfH * 0.92;
         const pupilRadius = irisRadius * (0.34 + Math.sin(now * 0.0023) * 0.03);
-
         const timeStep = Math.floor(now / 90);
         const aspect = cellH / cellW;
 
@@ -717,7 +799,6 @@
           const y = r - cy;
           for (let c = 0; c < cols; c++) {
             const x = c - cx;
-
             const nx = x / eyeHalfW;
             const ny = y / eyeHalfH;
 
@@ -739,11 +820,9 @@
               const outerDist = -distToLid;
               if (outerDist < 0.22 && Math.abs(nx) < 1.08) {
                 const edgeNoise = hash2D(c * 2.1, r * 3.7 + timeStep * 0.03);
-                const lum = Math.floor(170 - outerDist * 550 + edgeNoise * 40);
-                const shade = Math.max(25, Math.min(230, lum));
+                const shade = Math.max(25, Math.min(230, Math.floor(170 - outerDist * 550 + edgeNoise * 40)));
                 ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
-                const ch = edgeNoise > 0.65 ? "#" : edgeNoise > 0.35 ? "=" : "-";
-                ctx.fillText(ch, c * cellW + cellW / 2, r * cellH + cellH / 2);
+                ctx.fillText(edgeNoise > 0.65 ? "#" : edgeNoise > 0.35 ? "=" : "-", c * cellW + cellW / 2, r * cellH + cellH / 2);
               } else if (outerDist < 0.85 && Math.abs(nx) < 1.25) {
                 const crease = Math.sin((Math.abs(ny) - lidLimit) * 14 + Math.sin(nx * 5) * 0.6);
                 const n = hash2D(c, r + Math.floor(timeStep / 3));
@@ -762,41 +841,25 @@
             const dx = (x - lookX) / aspect;
             const dy = y - lookY;
             const distIris = Math.hypot(dx, dy);
-
-            let char = " ";
-            let shade = 255;
+            let char = " ", shade = 255;
 
             if (distIris < pupilRadius) {
               const glintDist = Math.hypot(dx + pupilRadius * 0.38, dy + pupilRadius * 0.35);
-              if (glintDist < pupilRadius * 0.32) {
-                char = "@";
-                shade = 255;
-              } else {
-                const pNoise = hash2D(c + timeStep * 0.2, r);
-                if (pNoise > 0.94) {
-                  char = ".";
-                  shade = 70;
-                } else {
-                  char = " ";
-                  shade = 0;
-                }
-              }
+              if (glintDist < pupilRadius * 0.32) { char = "@"; shade = 255; }
+              else if (hash2D(c + timeStep * 0.2, r) > 0.94) { char = "."; shade = 70; }
+              else { char = " "; shade = 0; }
             } else if (distIris < irisRadius) {
               const angle = Math.atan2(dy, dx);
               const t = (distIris - pupilRadius) / (irisRadius - pupilRadius);
               const fiber = Math.sin(angle * 22 + Math.sin(distIris * 0.9) * 1.4) * 0.5 + 0.5;
               const flicker = hash2D(c, r + timeStep * 0.35);
-
               const glintDist = Math.hypot(dx + irisRadius * 0.36, dy + irisRadius * 0.34);
-              if (glintDist < irisRadius * 0.16) {
-                char = flicker > 0.3 ? "@" : "#";
-                shade = 255;
-              } else {
+              if (glintDist < irisRadius * 0.16) { char = flicker > 0.3 ? "@" : "#"; shade = 255; }
+              else {
                 const rimDark = t > 0.82 ? (1 - t) * 4.5 : 1;
                 const intensity = (0.35 + fiber * 0.55) * rimDark + (flicker - 0.5) * 0.18;
                 shade = Math.max(40, Math.min(245, Math.floor(intensity * 235)));
-                const idx = Math.floor(Math.max(0, Math.min(0.99, intensity)) * CHARS_IRIS.length);
-                char = CHARS_IRIS[idx];
+                char = CHARS_IRIS[Math.floor(Math.max(0, Math.min(0.99, intensity)) * CHARS_IRIS.length)];
               }
             } else {
               const angle = Math.atan2(y, x);
@@ -812,13 +875,9 @@
               } else {
                 const b = edgeShadow * cornerShadow * (0.78 + scleraNoise * 0.22);
                 shade = Math.max(35, Math.min(255, Math.floor(b * 245)));
-                if (b > 0.76) {
-                  char = scleraNoise > 0.5 ? "O" : scleraNoise > 0.25 ? "o" : "0";
-                } else if (b > 0.48) {
-                  char = CHARS_MID[Math.floor(scleraNoise * CHARS_MID.length)];
-                } else {
-                  char = CHARS_DARK[Math.floor(scleraNoise * CHARS_DARK.length)];
-                }
+                char = b > 0.76 ? (scleraNoise > 0.5 ? "O" : scleraNoise > 0.25 ? "o" : "0")
+                  : b > 0.48 ? CHARS_MID[Math.floor(scleraNoise * CHARS_MID.length)]
+                  : CHARS_DARK[Math.floor(scleraNoise * CHARS_DARK.length)];
               }
             }
 
@@ -826,7 +885,6 @@
               char = CHARS_GLITCH[Math.floor(Math.random() * CHARS_GLITCH.length)];
               shade = 255;
             }
-
             if (char !== " ") {
               ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
               ctx.fillText(char, c * cellW + cellW / 2, r * cellH + cellH / 2);
@@ -841,4 +899,3 @@
   </script>
 </body>
 </html>
-```[cite: 5]
