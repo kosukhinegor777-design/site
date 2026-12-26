@@ -45,12 +45,18 @@ function sounds(){
  
 }
 const say=m=>txt.textContent=m;
-const HEAD=['ИДИ НА КУХНЮ','ПОКУШАЙ','ПОИГРАЙ','ЛОЖИСЬ СПАТЬ','НЕ СПИ','НАЙДИ ДРУГА','КОНЕЦ'];
+const HEAD=['ИДИ НА КУХНЮ','ПОКУШАЙ','ПОИГРАЙ','ЛОЖИСЬ СПАТЬ','НЕ СПИ','НАЙДИ ДРУГА','','ОТБИВАЙСЯ','КОНЕЦ'];
 const GOAL=[[205,275],[205,275],[600,275],[125,80],[0,0],[590,300]];
 // проходимые участки: спальня, дверь вниз, кухня, дверь вправо, комп
 const WALK=[[30,45,310,160],[152,160,188,215],[30,215,320,345],[320,258,360,300],[360,215,650,345]];
 const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
+let hits,dead;
+function die(){
+ s=8;t=0;dead={x:P.x,y:P.y,n:1};say('...');
+ for(const a of [nozh,krik]){a.muted=false;a.currentTime=0;a.play().catch(()=>{})}
+}
 function reset(){
+ hits=0;dead=null;krik.pause();nozh.pause();
  plach.pause();
  s=0;t=0;wait=0;cry=false;blood=0;G=null;cam=0;camY=0;
  P={x:125,y:90,m:false};F={x:220,y:110,m:false,path:[[170,140],[170,240],[140,265]]};
@@ -58,13 +64,24 @@ function reset(){
 }
 function near(){return Math.hypot(P.x-GOAL[s][0],P.y-GOAL[s][1])<45}
 function act(){
+ audio();
+ if(s==8){if(t>300)reset();return}
+ if(s==6)return;
+ if(s==7){
+  if(t<150||!G)return;
+  hits++;tone(160,.12,'square',.15,60);
+  const dx=G.x-P.x,dy=G.y-P.y,d=Math.hypot(dx,dy)||1;
+  if(d<90&&hits<=5){G.x+=dx/d*35;G.y+=dy/d*35;say('Ты бьёшь изо всех сил! Он отступает...')}
+  else if(hits>5)say('Бесполезно. Он даже не останавливается.');
+  return;
+ }
  audio();if(s!=4&&!wait&&(s==6||near()))tone(440,.1);
  if(s==6)return reset();
  if(s==4||wait||!near())return;
  if(s==0||s==1){wait=240;s=1;say('Вкусно. Друг смеётся. Всё хорошо.')}
  else if(s==2){wait=300;F.path=[[540,268]];say('Вы играете долго. За окном темнеет...')}
  else if(s==3){s=4;t=0;P.x=72;P.y=60;say('«Ложись, я ещё поиграю», — говорит друг.')}
- else if(s==5){cry=true;plach.muted=false;plach.currentTime=0;plach.play().catch(()=>{});s=6;t=0;say('Ты плачешь... Нажми «Действие», чтобы начать заново.')}
+ else if(s==5){cry=true;plach.muted=false;plach.currentTime=0;plach.play().catch(()=>{});s=6;t=0;say('Ты плачешь...')}
 }
 function walk(o,tx,ty,v){
  const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);o.m=d>v;
@@ -78,7 +95,7 @@ function update(){
  if(wait){if(--wait==0){
    if(s==1){s=2;F.path=[[250,278],[340,278],[540,268]];say('Друг: «Пошли играть в комп!» Иди за ним в комнату справа.')}
    else{s=3;say('Ночь. Вернись в спальню наверху и ложись.')}
- }}else if(s!=4&&!cry){
+ }}else if(s!=4&&s!=8&&!cry){
   const dx=(keys.has('r')-keys.has('l'))*2,dy=(keys.has('d')-keys.has('u'))*2;
   let nx=P.x,ny=P.y;
   if(free(P.x+dx,ny))nx=P.x+dx;
@@ -94,6 +111,20 @@ function update(){
   if(t>660){s=5;P.x=125;P.y=90;say('Утро. Ты просыпаешься. Монитор всё ещё горит. Найди друга.')}
  }
  if(blood&&blood<40)blood+=.3;
+ if(s==6&&++t>330){s=7;t=0;cry=false;blood=0;G=null;say('Прошли годы. Ты стал учёным, но так и не забыл друга.')}
+ if(s==7){
+  t++;
+  if(t==150){G={x:365,y:278,a:1,m:true};say('Однажды он пришёл за тобой. Жми «Действие», чтобы отбиваться!')}
+  if(G){
+   walk(G,P.x,P.y,Math.min(2.4,.7+(t-150)*.0016));G.m=true;
+   if(t%34<=1)tone(t%34?55:75,.14,'sine',.35);
+   if(Math.hypot(G.x-P.x,G.y-P.y)<24)die();
+  }
+ }
+ if(s==8){
+  t++;if(dead.n<40)dead.n+=.3;
+  if(t>90&&G){G.a-=.012;if(G.a<=0)G=null}
+ }
  const fx=s==4&&t>60&&t<600?540:P.x,fy=s==4&&t>60&&t<600?270:P.y;
  cam+=(Math.max(0,Math.min(280,fx-200))-cam)*.08;
  camY+=(Math.max(0,Math.min(175,fy-98))-camY)*.08;
@@ -131,14 +162,20 @@ function draw(){
  // комната с компом
  box(500,207,80,22,'#888');box(522,199,36,22,'#333');box(525,202,30,16,tick%20<10?'#fff':'#ccc');box(528,223,24,4,'#222');box(528,284,24,8,'#999');
  if(blood){const n=blood;box(540-n,295-n/3,n*2|0,n*.8|0,'#900');box(540-n/2,295-n/2,n|0,n*1.2|0,'#b00');for(let k=0;k<8;k++)box(540+Math.cos(k*2.4)*n*1.4,295+Math.sin(k*2.4)*n*.8,4,4,'#a00')}
- if(blood)lying(540,295,'#c22');else man(F,'#c22');
- if(s==4){box(64,30,16,14,'#ddd');box(64,26,16,4,'#444');box(48,46,48,50,'#bbb')}else man(P,'#eee');
+ if(dead){const n=dead.n;box(dead.x-n,dead.y-n/3,n*2|0,n*.8|0,'#900');box(dead.x-n/2,dead.y-n/2,n|0,n*1.2|0,'#b00')}
+ if(s<7){if(blood)lying(540,295,'#c22');else man(F,'#c22')}
+ if(s==4){box(64,30,16,14,'#ddd');box(64,26,16,4,'#444');box(48,46,48,50,'#bbb')}else if(dead)lying(dead.x,dead.y,'#eee');
+ else{man(P,'#eee');if(s==7){box(P.x-6,P.y-13,5,4,'#000');box(P.x+1,P.y-13,5,4,'#000');box(P.x-1,P.y-12,2,1,'#000');box(P.x-1,P.y-3,2,13,'#888')}}
+ if(s==7&&G){g.strokeStyle='#e00';g.lineWidth=3;g.beginPath();g.arc(P.x,P.y,34+Math.sin(tick*.18)*12,0,7);g.stroke()}
  if(cry){const d=tick/4%14;box(P.x-5,P.y-9+d,3,4,'#fff');box(P.x+2,P.y-9+d,3,4,'#fff')}
  if(G)monster(G);
- if(!wait&&s!=4&&s!=6&&near()){g.fillStyle='#fff';g.textAlign='center';g.font='bold 20px monospace';g.fillText('!',P.x,P.y-26)}
+ if(!wait&&s<6&&near()){g.fillStyle='#fff';g.textAlign='center';g.font='bold 20px monospace';g.fillText('!',P.x,P.y-26)}
  g.restore();
  g.fillStyle='#fff';g.textAlign='center';g.font='bold 18px monospace';g.fillText(HEAD[s],200,21);
- if(s==6){t++;if(t>240){box(0,0,400,225,'#000');g.fillStyle='#fff';g.font='32px monospace';g.fillText('КОНЕЦ',200,118)}}
+ if((s==7&&t<150)||(s==8&&t>300)){
+  box(0,30,400,195,'#000');g.fillStyle='#fff';g.font='22px monospace';g.fillText(s==7?'ПРОШЛИ ГОДЫ...':'КОНЕЦ',200,118);
+  if(s==8){g.font='12px monospace';g.fillText('«Действие» — начать заново',200,150)}
+ }
  for(let b=0;b<225;b+=3)box(0,b,400,1,'rgba(0,0,0,.35)');
 }
 const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
