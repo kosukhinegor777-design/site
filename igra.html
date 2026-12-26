@@ -15,8 +15,11 @@ a{color:#aaa}
 const g=document.getElementById('c').getContext('2d'),txt=document.getElementById('t');
 // Дом: спальня 0-340, кухня 340-680, комп 680-1020. Двери на высоте y=140
 let s,t,wait,tick=0,cam=0,camY=0,P,F,G,blood,cry;const keys=new Set();
-let ac;
-function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume()}
+let ac,unlocked;
+const krik=new Audio('krik.mp3'),nozh=new Audio('nozh.mp3');nozh.volume=1;krik.volume=.8;
+function audio(){
+ if(!unlocked){unlocked=true;for(const s of [krik,nozh]){s.muted=true;s.play().then(()=>{s.pause();s.currentTime=0;s.muted=false}).catch(()=>{s.muted=false;unlocked=false})}}
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume()}
 addEventListener('keydown',audio);addEventListener('pointerdown',audio);
 function tone(f,d,type='square',v=.06,to){
  if(!ac)return;const o=ac.createOscillator(),n=ac.createGain(),t=ac.currentTime;
@@ -36,7 +39,7 @@ function sounds(){
  if((s==3||s==4)&&tick%150==0)tone(55,2.4,'sawtooth',.05);
  if(s==4){
   if(t>120&&t<400&&t%40<=1)tone(70,.18,'sine',.3);
-  if(t==400){noise(.6,.6);tone(400,.7,'sawtooth',.2,50)}
+  if(t==400)for(const s of [nozh,krik]){s.muted=false;s.currentTime=0;s.play().catch(()=>{})}
   if(t==482)tone(600,1.4,'sine',.1,40);
  }
  if(cry&&tick%45==0)tone(520,.5,'triangle',.08,300);
