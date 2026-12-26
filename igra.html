@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лучший друг</title>
+<style>
+body{margin:0;background:#000;color:#eee;font-family:'Courier New',monospace;text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas{width:100%;max-width:800px;border:1px solid #777;image-rendering:pixelated}
+#t{min-height:3.2em;max-width:800px;margin:8px auto;padding:0 10px;font-size:18px}
+button{font:20px 'Courier New',monospace;background:#000;color:#eee;border:1px solid #eee;padding:14px 24px;margin:4px;touch-action:none}
+a{color:#aaa}
+</style></head><body>
+<canvas id="c" width="400" height="225"></canvas>
+<div id="t"></div>
+<button id="l">◄</button><button id="a">ДЕЙСТВИЕ</button><button id="r">►</button>
+<p>стрелки или A/D — идти, E или пробел — действие<br><a href="index.html">← вернуться к досье</a></p>
+<script>
+const g=document.getElementById('c').getContext('2d'),txt=document.getElementById('t');
+// room, цель по x, реплика, реплика после действия
+const S=[
+ ['bed',360,'Утро. Ты дома. Друг кричит: «Вставай, пошли кушать!» Иди к двери.',''],
+ ['kitchen',220,'Кухня. Друг уже за столом. Подойди к столу.','Вкусно. Друг смеётся. Всё хорошо.'],
+ ['pc',260,'Пошли играть в комп. Подойди к столу с компьютером.','Вы играете долго. «Ещё одну катку!» За окном темнеет.'],
+ ['night',70,'Ночь. Пора спать. Подойди к кровати.','«Ложись, я ещё поиграю», — говорит друг.'],
+ ['cut',0,'...',''],
+ ['empty',260,'Ты просыпаешься. Монитор всё ещё горит. Подойди.','Стул пуст. Его нет. Ты садишься на пол и плачешь.'],
+ ['end',0,'КОНЕЦ. Нажми «Действие», чтобы начать заново.','']];
+let i=0,x,dir=0,wait=0,f=0,tick=0;
+function go(n){i=n;x=(n==3||n==1||n==2)?30:70;wait=0;f=0;txt.textContent=S[n][2]}
+function act(){
+ if(i==6)return go(0);
+ if(i==4||wait||Math.abs(x-S[i][1])>35)return;
+ if(!S[i][3])return go(i+1);
+ wait=240;txt.textContent=S[i][3];
+}
+function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(a,b,w,h)}
+function man(a,y,c,cry){
+ box(a-7,y-52,14,14,c);box(a-9,y-37,18,22,c);box(a-8,y-15,6,15,c);box(a+2,y-15,6,15,c);
+ box(a-4,y-47,2,2,'#000');box(a+2,y-47,2,2,'#000');
+ if(cry){const d=tick/3%10;box(a-4,y-44+d,2,3,'#fff');box(a+2,y-44+d,2,3,'#fff')}
+}
+function ghost(a,y){
+ box(a-10,y-48,20,48,'#000');
+ for(let p=0;p<6;p++)for(let q=0;q<6;q++){const v=40+Math.random()*190|0;box(a-12+p*4,y-72+q*4,4,4,`rgb(${v},${v},${v})`)}
+}
+function bed(){box(30,160,90,20,'#999');box(34,150,26,12,'#ddd');box(30,180,6,10,'#666');box(114,180,6,10,'#666')}
+function desk(on){box(270,150,80,6,'#888');box(276,156,5,34,'#666');box(339,156,5,34,'#666');box(290,112,46,32,'#444');box(294,116,38,24,on?(tick%20<10?'#eee':'#ccc'):'#111');box(309,144,8,6,'#444')}
+function draw(){
+ const r=S[i][0],dark=r=='night'||r=='cut'||r=='empty';
+ box(0,0,400,225,dark?'#111':'#555');box(0,190,400,35,dark?'#222':'#333');
+ if(r=='end'){box(0,0,400,225,'#000');g.fillStyle='#fff';g.font='32px monospace';g.textAlign='center';g.fillText('КОНЕЦ',200,118);return}
+ box(150,40,60,50,dark?'#000':'#ddd');box(179,40,2,50,'#777');
+ if(dark){box(195,48,8,8,'#ddd')}
+ if(r=='bed'){bed();box(350,105,32,85,'#222');box(355,148,4,4,'#ccc')}
+ if(r=='kitchen'){box(20,100,40,90,'#ccc');man(300,190,'#aaa');box(215,155,110,6,'#ddd');box(222,161,5,29,'#999');box(312,161,5,29,'#999');box(240,149,20,6,'#fff');box(280,149,20,6,'#fff')}
+ if(r=='pc'){bed();desk(1);man(360,190,'#aaa')}
+ if(r=='night'){bed();desk(1);man(300,190,'#777')}
+ if(r=='empty'){bed();desk(1);box(296,165,22,5,'#555');box(314,140,4,50,'#555')}
+ if(r=='cut'){
+  bed();box(40,146,14,10,'#777');desk(f<330);
+  if(f<300)man(300,190,'#777');
+  if(f>80&&f<330)ghost(Math.min(275,-20+(f-80)*1.4),190);
+  if(f>300&&f<330&&f%4<2)box(0,0,400,225,'#fff');
+ }else if(r=='empty'&&wait){box(x-9,172,18,18,'#bbb');box(x-7,160,14,13,'#bbb');box(x-8,168,16,4,'#888');box(x-4,168+tick/3%12,2,3,'#fff');box(x+3,168+tick/3%12,2,3,'#fff')}
+ else if(!(r=='night'&&wait))man(x,190,'#eee');
+ else box(44,146,14,10,'#eee');
+}
+function loop(){
+ tick++;
+ if(i==4){
+  f++;
+  if(f==80)txt.textContent='Ты спишь. А за спиной у друга кто-то есть...';
+  if(f==320)txt.textContent='Друг исчез.';
+  if(f>480)go(5);
+ }else if(wait){if(--wait==0)go(i+1)}
+ else x=Math.max(12,Math.min(388,x+dir*2));
+ draw();
+}
+addEventListener('keydown',e=>{const c=e.code;if(c=='ArrowLeft'||c=='KeyA')dir=-1;if(c=='ArrowRight'||c=='KeyD')dir=1;if((c=='KeyE'||c=='Space')&&!e.repeat){e.preventDefault();act()}});
+addEventListener('keyup',()=>dir=0);
+for(const[id,d]of[['l',-1],['r',1]]){const b=document.getElementById(id);b.onpointerdown=()=>dir=d;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>dir=0}
+document.getElementById('a').onclick=e=>{e.target.blur();act()};
+go(0);setInterval(loop,1000/60);
+</script></body></html>
