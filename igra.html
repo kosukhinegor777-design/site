@@ -13,80 +13,99 @@ a{color:#aaa}
 <p>стрелки или WASD — идти, E или пробел — действие<br><a href="index.html">← вернуться к досье</a></p>
 <script>
 const g=document.getElementById('c').getContext('2d'),txt=document.getElementById('t');
-// комната, цель x, y, заголовок, реплика, реплика после действия
-const S=[
- ['bed',364,130,'ПРОСНИСЬ','Утро. Друг кричит: «Вставай, пошли кушать!» Иди к двери справа.',''],
- ['kitchen',200,130,'ПОКУШАЙ','Кухня. Друг уже за столом. Подойди к столу.','Вкусно. Друг смеётся. Всё хорошо.'],
- ['pc',290,100,'ПОИГРАЙ','Пошли играть в комп. Подойди к компьютеру.','Вы играете долго. За окном темнеет.'],
- ['night',80,100,'ЛОЖИСЬ СПАТЬ','Ночь. Подойди к кровати.','«Ложись, я ещё поиграю», — говорит друг.'],
- ['cut',0,0,'НЕ СПИ','...',''],
- ['empty',290,100,'НАЙДИ ДРУГА','Ты просыпаешься. Монитор всё ещё горит. Подойди.','Стул пуст. Его нет. Ты плачешь.'],
- ['end',0,0,'КОНЕЦ','Нажми «Действие», чтобы начать заново.','']];
-let i=0,x,y,wait=0,f=0,tick=0;const keys=new Set();
-function go(n){i=n;x=n==0?80:200;y=170;wait=0;f=0;txt.textContent=S[n][4]}
-function near(){return Math.hypot(x-S[i][1],y-S[i][2])<45}
+// Дом: спальня 0-340, кухня 340-680, комп 680-1020. Двери на высоте y=140
+let s,t,wait,tick=0,cam=0,P,F,G,blood,cry;const keys=new Set();
+const say=m=>txt.textContent=m;
+const HEAD=['ИДИ НА КУХНЮ','ПОКУШАЙ','ПОИГРАЙ','ЛОЖИСЬ СПАТЬ','НЕ СПИ','НАЙДИ ДРУГА','КОНЕЦ'];
+const GOAL=[[510,185],[510,185],[900,120],[90,120],[0,0],[900,150]];
+function reset(){
+ s=0;t=0;wait=0;cry=false;blood=0;G=null;cam=0;
+ P={x:90,y:130,m:false};F={x:200,y:150,m:false,path:[[340,140],[510,100]]};
+ say('Утро. Друг: «Вставай, пошли кушать!» Иди за ним на кухню.');
+}
+function near(){return Math.hypot(P.x-GOAL[s][0],P.y-GOAL[s][1])<45}
 function act(){
- if(i==6)return go(0);
- if(i==4||wait||!near())return;
- if(!S[i][5])return go(i+1);
- wait=240;txt.textContent=S[i][5];
+ if(s==6)return reset();
+ if(s==4||wait||!near())return;
+ if(s==0||s==1){wait=240;s=1;say('Вкусно. Друг смеётся. Всё хорошо.')}
+ else if(s==2){wait=300;F.path=[[880,115]];say('Вы играете долго. За окном темнеет...')}
+ else if(s==3){s=4;t=0;P.x=72;P.y=96;say('«Ложись, я ещё поиграю», — говорит друг.')}
+ else if(s==5){cry=true;s=6;t=0;say('Ты плачешь... Нажми «Действие», чтобы начать заново.')}
 }
-function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(a|0,b|0,w,h)}
-// человек крупными пикселями, (a,b) — центр
-function man(a,b,shirt,cry){
- box(a-8,b-20,16,6,'#444');box(a-8,b-14,16,10,'#ddd');box(a-5,b-12,3,2,'#000');box(a+2,b-12,3,2,'#000');
- box(a-12,b-4,24,14,shirt);box(a-16,b-2,4,12,shirt);box(a+12,b-2,4,12,shirt);box(a-16,b+10,4,4,'#ddd');box(a+12,b+10,4,4,'#ddd');
- box(a-9,b+10,7,12,'#555');box(a+2,b+10,7,12,'#555');box(a-11,b+22,9,4,'#ccc');box(a+2,b+22,9,4,'#ccc');
- if(cry){const d=tick/4%14;box(a-5,b-9+d,3,4,'#fff');box(a+2,b-9+d,3,4,'#fff')}
+function walk(o,tx,ty,v){
+ const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);o.m=d>v;
+ if(d<=v){o.x=tx;o.y=ty;return true}
+ o.x+=dx/d*v;o.y+=dy/d*v;return false;
 }
-function ghost(a,b){
- box(a-14,b-4,28,30,'#777');box(a-20,b,6,22,'#777');box(a+14,b,6,22,'#777');
- for(let p=0;p<6;p++)for(let q=0;q<5;q++){const v=Math.random()*230|0;box(a-15+p*5,b-29+q*5,5,5,`rgb(${v},${v},${v})`)}
-}
-function bed(){box(44,56,56,80,'#777');box(48,60,48,18,'#eee');box(48,82,48,50,'#bbb')}
-function desk(on){box(270,52,80,22,'#888');box(292,44,36,22,'#333');box(295,47,30,16,on?(tick%20<10?'#fff':'#ccc'):'#000');box(298,68,24,4,'#222')}
-function chair(a,b){box(a-12,b,24,8,'#999')}
-function draw(){
- const r=S[i][0],dark=r=='night'||r=='cut'||r=='empty';
- box(0,0,400,225,'#000');
- g.fillStyle='#fff';g.textAlign='center';g.font='bold 18px monospace';g.fillText(S[i][3],200,21);
- if(r=='end')return scan();
- box(0,30,400,195,dark?'#888':'#ccc');
- for(let a=0;a<23;a++)for(let b=0;b<11;b++)box(16+a*16,40+b*16,16,Math.min(16,215-40-b*16),(a+b)%2?(dark?'#0b0b0b':'#2a2a2a'):(dark?'#161616':'#3a3a3a'));
- if(r=='bed'){bed();box(378,104,6,52,'#eee')}
- if(r=='kitchen'){box(32,46,40,50,'#ddd');box(160,92,80,44,'#999');box(170,100,16,12,'#fff');box(214,100,16,12,'#fff');man(200,68,'#c22')}
- if(r=='pc'){bed();desk(1);chair(340,112);man(340,90,'#c22')}
- if(r=='night'){bed();desk(1);man(310,88,'#c22')}
- if(r=='empty'){bed();desk(1);chair(310,108)}
- if(r=='cut'){
-  bed();man(72,82,'#eee');box(48,92,48,40,'#bbb');desk(f<330);
-  if(f<300)man(310,88,'#c22');
-  if(f>80&&f<330)ghost(310,Math.max(118,230-(f-80)*.55));
-  if(f>300&&f<330&&f%4<2)box(0,30,400,195,'#fff');
- }else if(r=='night'&&wait){man(72,82,'#eee');box(48,92,48,40,'#bbb')}
- else man(x,y,'#eee',r=='empty'&&wait);
- if(!wait&&i!=4&&near()){g.fillStyle='#fff';g.fillText('!',x,y-26)}
- scan();
-}
-function scan(){for(let b=0;b<225;b+=3)box(0,b,400,1,'rgba(0,0,0,.35)');box(0,tick%260-20,400,12,'rgba(255,255,255,.04)')}
-const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
-function loop(){
+function update(){
  tick++;
- if(i==4){
-  f++;
-  if(f==80)txt.textContent='Ты спишь. А за спиной у друга кто-то есть...';
-  if(f==320)txt.textContent='Друг исчез.';
-  if(f>480)go(5);
- }else if(wait){if(--wait==0)go(i+1)}
- else{
-  x=Math.max(32,Math.min(368,x+(keys.has('r')-keys.has('l'))*2));
-  y=Math.max(70,Math.min(188,y+(keys.has('d')-keys.has('u'))*2));
+ if(F.path.length){if(walk(F,...F.path[0],1.4))F.path.shift()}else F.m=false;
+ P.m=false;
+ if(wait){if(--wait==0){
+   if(s==1){s=2;F.path=[[680,140],[880,115]];say('Друг: «Пошли играть в комп!» Иди за ним в правую комнату.')}
+   else{s=3;say('Ночь. Вернись в спальню и ложись.')}
+ }}else if(s!=4&&!cry){
+  const dx=(keys.has('r')-keys.has('l'))*2,dy=(keys.has('d')-keys.has('u'))*2;
+  let nx=Math.max(32,Math.min(988,P.x+dx)),ny=Math.max(70,Math.min(188,P.y+dy));
+  // стены: пройти можно только через дверь
+  for(const w of [340,680])if(Math.abs(nx-w)<20&&(ny<118||ny>162)){if(Math.abs(P.x-w)<20)ny=P.y;else nx=P.x}
+  P.m=nx!=P.x||ny!=P.y;P.x=nx;P.y=ny;
  }
- draw();
+ if(s==4){
+  t++;
+  if(t==120){say('Ты спишь. А за спиной у друга кто-то есть...');G={x:700,y:185,a:1,m:false}}
+  if(t>120&&t<400)walk(G,880,145,.8);
+  if(t==400){blood=1;say('...')}
+  if(t>480&&G){G.a-=.012;if(G.a<=0){G=null;say('Монстр исчез.')}}
+  if(t>660){s=5;P.x=90;P.y=130;say('Утро. Ты просыпаешься. Монитор всё ещё горит. Найди друга.')}
+ }
+ if(blood&&blood<40)blood+=.3;
+ const focus=s==4&&t>60&&t<600?880:P.x;
+ cam+=(Math.max(0,Math.min(620,focus-200))-cam)*.08;
 }
+function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),w,h)}
+function man(o,shirt){
+ const st=o.m?Math.floor(tick/8)%2:-1,a=o.x,b=o.y-(o.m&&st?1:0),l=st==0?3:0,r=st==1?3:0;
+ box(a-8,b-20,16,6,'#444');box(a-8,b-14,16,10,'#ddd');box(a-5,b-12,3,2,'#000');box(a+2,b-12,3,2,'#000');
+ box(a-12,b-4,24,14,shirt);box(a-16,b-2+l-r,4,12,shirt);box(a+12,b-2+r-l,4,12,shirt);
+ box(a-9,b+10,7,12-l,'#666');box(a+2,b+10,7,12-r,'#666');box(a-11,b+22-l,9,4,'#ccc');box(a+2,b+22-r,9,4,'#ccc');
+}
+function lying(a,b,shirt){box(a-24,b-8,14,16,'#ddd');box(a-28,b-8,4,16,'#444');box(a-10,b-10,22,20,shirt);box(a+12,b-8,18,6,'#666');box(a+12,b+2,18,6,'#666')}
+function monster(o){
+ g.globalAlpha=Math.max(0,o.a);
+ const st=o.m?Math.floor(tick/10)%2*4:0,a=o.x,b=o.y;
+ box(a-14,b-4,28,24,'#777');box(a-20,b+st,6,22,'#777');box(a+14,b+4-st,6,22,'#777');box(a-10,b+20,7,12-st,'#555');box(a+3,b+20,7,8+st,'#555');
+ for(let p=0;p<6;p++)for(let q=0;q<5;q++){const v=Math.random()*230|0;box(a-15+p*5,b-29+q*5,5,5,`rgb(${v},${v},${v})`)}
+ g.globalAlpha=1;
+}
+function draw(){
+ const night=s==3||s==4;
+ box(0,0,400,225,'#000');
+ g.save();g.translate(-Math.round(cam),0);
+ box(0,30,1020,195,night?'#777':'#ccc');
+ for(let a=0;a<62;a++)for(let b=0;b<11;b++)box(16+a*16,40+b*16,a==61?12:16,Math.min(16,215-40-b*16),(a+b)%2?(night?'#0c0c0c':'#2a2a2a'):(night?'#171717':'#3a3a3a'));
+ for(const w of [340,680]){box(w-6,40,12,72,night?'#777':'#ccc');box(w-6,182,12,33,night?'#777':'#ccc')}
+ // спальня
+ box(44,56,56,80,'#777');box(48,60,48,18,'#eee');box(48,82,48,50,'#bbb');
+ // кухня
+ box(372,46,40,50,'#ddd');box(470,122,80,44,'#999');box(480,130,16,12,'#fff');box(524,130,16,12,'#fff');
+ // комната с компом
+ box(840,52,80,22,'#888');box(862,44,36,22,'#333');box(865,47,30,16,tick%20<10?'#fff':'#ccc');box(868,68,24,4,'#222');box(868,118,24,8,'#999');
+ if(blood){const n=blood;box(880-n,142-n/3,n*2|0,n*.8|0,'#900');box(880-n/2,142-n/2,n|0,n*1.2|0,'#b00');for(let k=0;k<8;k++)box(880+Math.cos(k*2.4)*n*1.4,142+Math.sin(k*2.4)*n*.8,4,4,'#a00')}
+ if(blood)lying(880,142,'#c22');else man(F,'#c22');
+ if(s==4){box(64,66,16,14,'#ddd');box(64,62,16,4,'#444');box(48,82,48,50,'#bbb')}else man(P,'#eee');
+ if(cry){const d=tick/4%14;box(P.x-5,P.y-9+d,3,4,'#fff');box(P.x+2,P.y-9+d,3,4,'#fff')}
+ if(G)monster(G);
+ if(!wait&&s!=4&&s!=6&&near()){g.fillStyle='#fff';g.textAlign='center';g.font='bold 20px monospace';g.fillText('!',P.x,P.y-26)}
+ g.restore();
+ g.fillStyle='#fff';g.textAlign='center';g.font='bold 18px monospace';g.fillText(HEAD[s],200,21);
+ if(s==6){t++;if(t>240){box(0,0,400,225,'#000');g.fillStyle='#fff';g.font='32px monospace';g.fillText('КОНЕЦ',200,118)}}
+ for(let b=0;b<225;b+=3)box(0,b,400,1,'rgba(0,0,0,.35)');
+}
+const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
 addEventListener('keydown',e=>{if(K[e.code]){e.preventDefault();keys.add(K[e.code])}if((e.code=='KeyE'||e.code=='Space')&&!e.repeat){e.preventDefault();act()}});
 addEventListener('keyup',e=>keys.delete(K[e.code]));
 for(const k of 'lrud'){const b=document.getElementById(k);b.onpointerdown=()=>keys.add(k);b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys.delete(k)}
 document.getElementById('a').onclick=e=>{e.target.blur();act()};
-go(0);setInterval(loop,1000/60);
+reset();setInterval(()=>{update();draw()},1000/60);
 </script></body></html>
