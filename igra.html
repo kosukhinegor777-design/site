@@ -16,9 +16,9 @@ const g=document.getElementById('c').getContext('2d'),txt=document.getElementByI
 // Дом: спальня 0-340, кухня 340-680, комп 680-1020. Двери на высоте y=140
 let s,t,wait,tick=0,cam=0,camY=0,P,F,G,blood,cry;const keys=new Set();
 let ac,unlocked;
-const krik=new Audio('krik.mp3'),nozh=new Audio('nozh.mp3');nozh.volume=1;krik.volume=.8;
+const krik=new Audio('krik.mp3'),nozh=new Audio('nozh.mp3'),plach=new Audio('plach.mp3');nozh.volume=1;krik.volume=.8;
 function audio(){
- if(!unlocked){unlocked=true;for(const s of [krik,nozh]){s.muted=true;s.play().then(()=>{s.pause();s.currentTime=0;s.muted=false}).catch(()=>{s.muted=false;unlocked=false})}}
+ if(!unlocked){unlocked=true;for(const s of [krik,nozh,plach]){s.muted=true;s.play().then(()=>{s.pause();s.currentTime=0;s.muted=false}).catch(()=>{s.muted=false;unlocked=false})}}
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume()}
 addEventListener('keydown',audio);addEventListener('pointerdown',audio);
 function tone(f,d,type='square',v=.06,to){
@@ -42,7 +42,7 @@ function sounds(){
   if(t==400)for(const s of [nozh,krik]){s.muted=false;s.currentTime=0;s.play().catch(()=>{})}
   if(t==482)tone(600,1.4,'sine',.1,40);
  }
- if(cry&&tick%45==0)tone(520,.5,'triangle',.08,300);
+ 
 }
 const say=m=>txt.textContent=m;
 const HEAD=['ИДИ НА КУХНЮ','ПОКУШАЙ','ПОИГРАЙ','ЛОЖИСЬ СПАТЬ','НЕ СПИ','НАЙДИ ДРУГА','КОНЕЦ'];
@@ -51,6 +51,7 @@ const GOAL=[[205,275],[205,275],[600,275],[125,80],[0,0],[590,300]];
 const WALK=[[30,45,310,160],[152,160,188,215],[30,215,320,345],[320,258,360,300],[360,215,650,345]];
 const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
 function reset(){
+ plach.pause();
  s=0;t=0;wait=0;cry=false;blood=0;G=null;cam=0;camY=0;
  P={x:125,y:90,m:false};F={x:220,y:110,m:false,path:[[170,140],[170,240],[140,265]]};
  say('Утро. Друг: «Вставай, пошли кушать!» Иди за ним на кухню.');
@@ -63,7 +64,7 @@ function act(){
  if(s==0||s==1){wait=240;s=1;say('Вкусно. Друг смеётся. Всё хорошо.')}
  else if(s==2){wait=300;F.path=[[540,268]];say('Вы играете долго. За окном темнеет...')}
  else if(s==3){s=4;t=0;P.x=72;P.y=60;say('«Ложись, я ещё поиграю», — говорит друг.')}
- else if(s==5){cry=true;s=6;t=0;say('Ты плачешь... Нажми «Действие», чтобы начать заново.')}
+ else if(s==5){cry=true;plach.muted=false;plach.currentTime=0;plach.play().catch(()=>{});s=6;t=0;say('Ты плачешь... Нажми «Действие», чтобы начать заново.')}
 }
 function walk(o,tx,ty,v){
  const dx=tx-o.x,dy=ty-o.y,d=Math.hypot(dx,dy);o.m=d>v;
