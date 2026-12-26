@@ -14,22 +14,52 @@ a{color:#aaa}
 <script>
 const g=document.getElementById('c').getContext('2d'),txt=document.getElementById('t');
 // Дом: спальня 0-340, кухня 340-680, комп 680-1020. Двери на высоте y=140
-let s,t,wait,tick=0,cam=0,P,F,G,blood,cry;const keys=new Set();
+let s,t,wait,tick=0,cam=0,camY=0,P,F,G,blood,cry;const keys=new Set();
+let ac;
+function audio(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume()}
+addEventListener('keydown',audio);addEventListener('pointerdown',audio);
+function tone(f,d,type='square',v=.06,to){
+ if(!ac)return;const o=ac.createOscillator(),n=ac.createGain(),t=ac.currentTime;
+ o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+ n.gain.setValueAtTime(v,t);n.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(n);n.connect(ac.destination);o.start(t);o.stop(t+d);
+}
+function noise(d,v){
+ if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);
+ for(let k=0;k<a.length;k++)a[k]=(Math.random()*2-1)*(1-k/a.length);
+ const src=ac.createBufferSource(),n=ac.createGain();src.buffer=b;n.gain.value=v;src.connect(n);n.connect(ac.destination);src.start();
+}
+function sounds(){
+ if(P.m&&tick%16==0)noise(.05,.12);
+ if(F.m&&tick%18==0)noise(.04,.06);
+ if(wait&&s<2&&tick%30==0)noise(.12,.2);
+ if(wait&&s==2&&tick%9==0)tone(900+Math.random()*600,.02,'square',.03);
+ if((s==3||s==4)&&tick%150==0)tone(55,2.4,'sawtooth',.05);
+ if(s==4){
+  if(t>120&&t<400&&t%40<=1)tone(70,.18,'sine',.3);
+  if(t==400){noise(.6,.6);tone(400,.7,'sawtooth',.2,50)}
+  if(t==482)tone(600,1.4,'sine',.1,40);
+ }
+ if(cry&&tick%45==0)tone(520,.5,'triangle',.08,300);
+}
 const say=m=>txt.textContent=m;
 const HEAD=['ИДИ НА КУХНЮ','ПОКУШАЙ','ПОИГРАЙ','ЛОЖИСЬ СПАТЬ','НЕ СПИ','НАЙДИ ДРУГА','КОНЕЦ'];
-const GOAL=[[510,185],[510,185],[900,120],[90,120],[0,0],[900,150]];
+const GOAL=[[205,275],[205,275],[600,275],[125,80],[0,0],[590,300]];
+// проходимые участки: спальня, дверь вниз, кухня, дверь вправо, комп
+const WALK=[[30,45,310,160],[152,160,188,215],[30,215,320,345],[320,258,360,300],[360,215,650,345]];
+const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
 function reset(){
- s=0;t=0;wait=0;cry=false;blood=0;G=null;cam=0;
- P={x:90,y:130,m:false};F={x:200,y:150,m:false,path:[[340,140],[510,100]]};
+ s=0;t=0;wait=0;cry=false;blood=0;G=null;cam=0;camY=0;
+ P={x:125,y:90,m:false};F={x:220,y:110,m:false,path:[[170,140],[170,240],[140,265]]};
  say('Утро. Друг: «Вставай, пошли кушать!» Иди за ним на кухню.');
 }
 function near(){return Math.hypot(P.x-GOAL[s][0],P.y-GOAL[s][1])<45}
 function act(){
+ audio();if(s!=4&&!wait&&(s==6||near()))tone(440,.1);
  if(s==6)return reset();
  if(s==4||wait||!near())return;
  if(s==0||s==1){wait=240;s=1;say('Вкусно. Друг смеётся. Всё хорошо.')}
- else if(s==2){wait=300;F.path=[[880,115]];say('Вы играете долго. За окном темнеет...')}
- else if(s==3){s=4;t=0;P.x=72;P.y=96;say('«Ложись, я ещё поиграю», — говорит друг.')}
+ else if(s==2){wait=300;F.path=[[540,268]];say('Вы играете долго. За окном темнеет...')}
+ else if(s==3){s=4;t=0;P.x=72;P.y=60;say('«Ложись, я ещё поиграю», — говорит друг.')}
  else if(s==5){cry=true;s=6;t=0;say('Ты плачешь... Нажми «Действие», чтобы начать заново.')}
 }
 function walk(o,tx,ty,v){
@@ -42,26 +72,28 @@ function update(){
  if(F.path.length){if(walk(F,...F.path[0],1.4))F.path.shift()}else F.m=false;
  P.m=false;
  if(wait){if(--wait==0){
-   if(s==1){s=2;F.path=[[680,140],[880,115]];say('Друг: «Пошли играть в комп!» Иди за ним в правую комнату.')}
-   else{s=3;say('Ночь. Вернись в спальню и ложись.')}
+   if(s==1){s=2;F.path=[[250,278],[340,278],[540,268]];say('Друг: «Пошли играть в комп!» Иди за ним в комнату справа.')}
+   else{s=3;say('Ночь. Вернись в спальню наверху и ложись.')}
  }}else if(s!=4&&!cry){
   const dx=(keys.has('r')-keys.has('l'))*2,dy=(keys.has('d')-keys.has('u'))*2;
-  let nx=Math.max(32,Math.min(988,P.x+dx)),ny=Math.max(70,Math.min(188,P.y+dy));
-  // стены: пройти можно только через дверь
-  for(const w of [340,680])if(Math.abs(nx-w)<20&&(ny<118||ny>162)){if(Math.abs(P.x-w)<20)ny=P.y;else nx=P.x}
+  let nx=P.x,ny=P.y;
+  if(free(P.x+dx,ny))nx=P.x+dx;
+  if(free(nx,P.y+dy))ny=P.y+dy;
   P.m=nx!=P.x||ny!=P.y;P.x=nx;P.y=ny;
  }
  if(s==4){
   t++;
-  if(t==120){say('Ты спишь. А за спиной у друга кто-то есть...');G={x:700,y:185,a:1,m:false}}
-  if(t>120&&t<400)walk(G,880,145,.8);
+  if(t==120){say('Ты спишь. А за спиной у друга кто-то есть...');G={x:390,y:340,a:1,m:false}}
+  if(t>120&&t<400)walk(G,540,300,.8);
   if(t==400){blood=1;say('...')}
   if(t>480&&G){G.a-=.012;if(G.a<=0){G=null;say('Монстр исчез.')}}
-  if(t>660){s=5;P.x=90;P.y=130;say('Утро. Ты просыпаешься. Монитор всё ещё горит. Найди друга.')}
+  if(t>660){s=5;P.x=125;P.y=90;say('Утро. Ты просыпаешься. Монитор всё ещё горит. Найди друга.')}
  }
  if(blood&&blood<40)blood+=.3;
- const focus=s==4&&t>60&&t<600?880:P.x;
- cam+=(Math.max(0,Math.min(620,focus-200))-cam)*.08;
+ const fx=s==4&&t>60&&t<600?540:P.x,fy=s==4&&t>60&&t<600?270:P.y;
+ cam+=(Math.max(0,Math.min(280,fx-200))-cam)*.08;
+ camY+=(Math.max(0,Math.min(175,fy-98))-camY)*.08;
+ sounds();
 }
 function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),w,h)}
 function man(o,shirt){
@@ -81,19 +113,22 @@ function monster(o){
 function draw(){
  const night=s==3||s==4;
  box(0,0,400,225,'#000');
- g.save();g.translate(-Math.round(cam),0);
- box(0,30,1020,195,night?'#777':'#ccc');
- for(let a=0;a<62;a++)for(let b=0;b<11;b++)box(16+a*16,40+b*16,a==61?12:16,Math.min(16,215-40-b*16),(a+b)%2?(night?'#0c0c0c':'#2a2a2a'):(night?'#171717':'#3a3a3a'));
- for(const w of [340,680]){box(w-6,40,12,72,night?'#777':'#ccc');box(w-6,182,12,33,night?'#777':'#ccc')}
+ g.save();g.beginPath();g.rect(0,30,400,195);g.clip();g.translate(-Math.round(cam),30-Math.round(camY));
+ const wall=night?'#777':'#ccc';
+ for(const [rx,ry] of [[0,0],[0,185],[340,185]]){
+  for(let a=0;a<340;a+=17)for(let b=0;b<185;b+=17)box(rx+a,ry+b,17,Math.min(17,185-b),(a+b)/17%2?(night?'#0c0c0c':'#2a2a2a'):(night?'#171717':'#3a3a3a'));
+  box(rx,ry,340,10,wall);box(rx,ry+175,340,10,wall);box(rx,ry,10,185,wall);box(rx+330,ry,10,185,wall);
+ }
+ box(140,175,60,20,'#222');box(330,246,20,66,'#222');
  // спальня
- box(44,56,56,80,'#777');box(48,60,48,18,'#eee');box(48,82,48,50,'#bbb');
+ box(44,20,56,80,'#777');box(48,24,48,18,'#eee');box(48,46,48,50,'#bbb');
  // кухня
- box(372,46,40,50,'#ddd');box(470,122,80,44,'#999');box(480,130,16,12,'#fff');box(524,130,16,12,'#fff');
+ box(24,200,40,50,'#ddd');box(90,285,80,44,'#999');box(100,293,16,12,'#fff');box(144,293,16,12,'#fff');
  // комната с компом
- box(840,52,80,22,'#888');box(862,44,36,22,'#333');box(865,47,30,16,tick%20<10?'#fff':'#ccc');box(868,68,24,4,'#222');box(868,118,24,8,'#999');
- if(blood){const n=blood;box(880-n,142-n/3,n*2|0,n*.8|0,'#900');box(880-n/2,142-n/2,n|0,n*1.2|0,'#b00');for(let k=0;k<8;k++)box(880+Math.cos(k*2.4)*n*1.4,142+Math.sin(k*2.4)*n*.8,4,4,'#a00')}
- if(blood)lying(880,142,'#c22');else man(F,'#c22');
- if(s==4){box(64,66,16,14,'#ddd');box(64,62,16,4,'#444');box(48,82,48,50,'#bbb')}else man(P,'#eee');
+ box(500,207,80,22,'#888');box(522,199,36,22,'#333');box(525,202,30,16,tick%20<10?'#fff':'#ccc');box(528,223,24,4,'#222');box(528,284,24,8,'#999');
+ if(blood){const n=blood;box(540-n,295-n/3,n*2|0,n*.8|0,'#900');box(540-n/2,295-n/2,n|0,n*1.2|0,'#b00');for(let k=0;k<8;k++)box(540+Math.cos(k*2.4)*n*1.4,295+Math.sin(k*2.4)*n*.8,4,4,'#a00')}
+ if(blood)lying(540,295,'#c22');else man(F,'#c22');
+ if(s==4){box(64,30,16,14,'#ddd');box(64,26,16,4,'#444');box(48,46,48,50,'#bbb')}else man(P,'#eee');
  if(cry){const d=tick/4%14;box(P.x-5,P.y-9+d,3,4,'#fff');box(P.x+2,P.y-9+d,3,4,'#fff')}
  if(G)monster(G);
  if(!wait&&s!=4&&s!=6&&near()){g.fillStyle='#fff';g.textAlign='center';g.font='bold 20px monospace';g.fillText('!',P.x,P.y-26)}
