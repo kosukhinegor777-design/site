@@ -9,59 +9,67 @@ a{color:#aaa}
 </style></head><body>
 <canvas id="c" width="400" height="225"></canvas>
 <div id="t"></div>
-<button id="l">◄</button><button id="a">ДЕЙСТВИЕ</button><button id="r">►</button>
-<p>стрелки или A/D — идти, E или пробел — действие<br><a href="index.html">← вернуться к досье</a></p>
+<button id="l">◄</button><button id="u">▲</button><button id="d">▼</button><button id="r">►</button><br><button id="a">ДЕЙСТВИЕ</button>
+<p>стрелки или WASD — идти, E или пробел — действие<br><a href="index.html">← вернуться к досье</a></p>
 <script>
 const g=document.getElementById('c').getContext('2d'),txt=document.getElementById('t');
-// room, цель по x, реплика, реплика после действия
+// комната, цель x, y, заголовок, реплика, реплика после действия
 const S=[
- ['bed',360,'Утро. Ты дома. Друг кричит: «Вставай, пошли кушать!» Иди к двери.',''],
- ['kitchen',220,'Кухня. Друг уже за столом. Подойди к столу.','Вкусно. Друг смеётся. Всё хорошо.'],
- ['pc',260,'Пошли играть в комп. Подойди к столу с компьютером.','Вы играете долго. «Ещё одну катку!» За окном темнеет.'],
- ['night',70,'Ночь. Пора спать. Подойди к кровати.','«Ложись, я ещё поиграю», — говорит друг.'],
- ['cut',0,'...',''],
- ['empty',260,'Ты просыпаешься. Монитор всё ещё горит. Подойди.','Стул пуст. Его нет. Ты садишься на пол и плачешь.'],
- ['end',0,'КОНЕЦ. Нажми «Действие», чтобы начать заново.','']];
-let i=0,x,dir=0,wait=0,f=0,tick=0;
-function go(n){i=n;x=(n==3||n==1||n==2)?30:70;wait=0;f=0;txt.textContent=S[n][2]}
+ ['bed',364,130,'ПРОСНИСЬ','Утро. Друг кричит: «Вставай, пошли кушать!» Иди к двери справа.',''],
+ ['kitchen',200,130,'ПОКУШАЙ','Кухня. Друг уже за столом. Подойди к столу.','Вкусно. Друг смеётся. Всё хорошо.'],
+ ['pc',290,100,'ПОИГРАЙ','Пошли играть в комп. Подойди к компьютеру.','Вы играете долго. За окном темнеет.'],
+ ['night',80,100,'ЛОЖИСЬ СПАТЬ','Ночь. Подойди к кровати.','«Ложись, я ещё поиграю», — говорит друг.'],
+ ['cut',0,0,'НЕ СПИ','...',''],
+ ['empty',290,100,'НАЙДИ ДРУГА','Ты просыпаешься. Монитор всё ещё горит. Подойди.','Стул пуст. Его нет. Ты плачешь.'],
+ ['end',0,0,'КОНЕЦ','Нажми «Действие», чтобы начать заново.','']];
+let i=0,x,y,wait=0,f=0,tick=0;const keys=new Set();
+function go(n){i=n;x=n==0?80:200;y=170;wait=0;f=0;txt.textContent=S[n][4]}
+function near(){return Math.hypot(x-S[i][1],y-S[i][2])<45}
 function act(){
  if(i==6)return go(0);
- if(i==4||wait||Math.abs(x-S[i][1])>35)return;
- if(!S[i][3])return go(i+1);
- wait=240;txt.textContent=S[i][3];
+ if(i==4||wait||!near())return;
+ if(!S[i][5])return go(i+1);
+ wait=240;txt.textContent=S[i][5];
 }
-function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(a,b,w,h)}
-function man(a,y,c,cry){
- box(a-7,y-52,14,14,c);box(a-9,y-37,18,22,c);box(a-8,y-15,6,15,c);box(a+2,y-15,6,15,c);
- box(a-4,y-47,2,2,'#000');box(a+2,y-47,2,2,'#000');
- if(cry){const d=tick/3%10;box(a-4,y-44+d,2,3,'#fff');box(a+2,y-44+d,2,3,'#fff')}
+function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(a|0,b|0,w,h)}
+// человек крупными пикселями, (a,b) — центр
+function man(a,b,shirt,cry){
+ box(a-8,b-20,16,6,'#444');box(a-8,b-14,16,10,'#ddd');box(a-5,b-12,3,2,'#000');box(a+2,b-12,3,2,'#000');
+ box(a-12,b-4,24,14,shirt);box(a-16,b-2,4,12,shirt);box(a+12,b-2,4,12,shirt);box(a-16,b+10,4,4,'#ddd');box(a+12,b+10,4,4,'#ddd');
+ box(a-9,b+10,7,12,'#555');box(a+2,b+10,7,12,'#555');box(a-11,b+22,9,4,'#ccc');box(a+2,b+22,9,4,'#ccc');
+ if(cry){const d=tick/4%14;box(a-5,b-9+d,3,4,'#fff');box(a+2,b-9+d,3,4,'#fff')}
 }
-function ghost(a,y){
- box(a-10,y-48,20,48,'#000');
- for(let p=0;p<6;p++)for(let q=0;q<6;q++){const v=40+Math.random()*190|0;box(a-12+p*4,y-72+q*4,4,4,`rgb(${v},${v},${v})`)}
+function ghost(a,b){
+ box(a-14,b-4,28,30,'#777');box(a-20,b,6,22,'#777');box(a+14,b,6,22,'#777');
+ for(let p=0;p<6;p++)for(let q=0;q<5;q++){const v=Math.random()*230|0;box(a-15+p*5,b-29+q*5,5,5,`rgb(${v},${v},${v})`)}
 }
-function bed(){box(30,160,90,20,'#999');box(34,150,26,12,'#ddd');box(30,180,6,10,'#666');box(114,180,6,10,'#666')}
-function desk(on){box(270,150,80,6,'#888');box(276,156,5,34,'#666');box(339,156,5,34,'#666');box(290,112,46,32,'#444');box(294,116,38,24,on?(tick%20<10?'#eee':'#ccc'):'#111');box(309,144,8,6,'#444')}
+function bed(){box(44,56,56,80,'#777');box(48,60,48,18,'#eee');box(48,82,48,50,'#bbb')}
+function desk(on){box(270,52,80,22,'#888');box(292,44,36,22,'#333');box(295,47,30,16,on?(tick%20<10?'#fff':'#ccc'):'#000');box(298,68,24,4,'#222')}
+function chair(a,b){box(a-12,b,24,8,'#999')}
 function draw(){
  const r=S[i][0],dark=r=='night'||r=='cut'||r=='empty';
- box(0,0,400,225,dark?'#111':'#555');box(0,190,400,35,dark?'#222':'#333');
- if(r=='end'){box(0,0,400,225,'#000');g.fillStyle='#fff';g.font='32px monospace';g.textAlign='center';g.fillText('КОНЕЦ',200,118);return}
- box(150,40,60,50,dark?'#000':'#ddd');box(179,40,2,50,'#777');
- if(dark){box(195,48,8,8,'#ddd')}
- if(r=='bed'){bed();box(350,105,32,85,'#222');box(355,148,4,4,'#ccc')}
- if(r=='kitchen'){box(20,100,40,90,'#ccc');man(300,190,'#aaa');box(215,155,110,6,'#ddd');box(222,161,5,29,'#999');box(312,161,5,29,'#999');box(240,149,20,6,'#fff');box(280,149,20,6,'#fff')}
- if(r=='pc'){bed();desk(1);man(360,190,'#aaa')}
- if(r=='night'){bed();desk(1);man(300,190,'#777')}
- if(r=='empty'){bed();desk(1);box(296,165,22,5,'#555');box(314,140,4,50,'#555')}
+ box(0,0,400,225,'#000');
+ g.fillStyle='#fff';g.textAlign='center';g.font='bold 18px monospace';g.fillText(S[i][3],200,21);
+ if(r=='end')return scan();
+ box(0,30,400,195,dark?'#888':'#ccc');
+ for(let a=0;a<23;a++)for(let b=0;b<11;b++)box(16+a*16,40+b*16,16,Math.min(16,215-40-b*16),(a+b)%2?(dark?'#0b0b0b':'#2a2a2a'):(dark?'#161616':'#3a3a3a'));
+ if(r=='bed'){bed();box(378,104,6,52,'#eee')}
+ if(r=='kitchen'){box(32,46,40,50,'#ddd');box(160,92,80,44,'#999');box(170,100,16,12,'#fff');box(214,100,16,12,'#fff');man(200,68,'#c22')}
+ if(r=='pc'){bed();desk(1);chair(340,112);man(340,90,'#c22')}
+ if(r=='night'){bed();desk(1);man(310,88,'#c22')}
+ if(r=='empty'){bed();desk(1);chair(310,108)}
  if(r=='cut'){
-  bed();box(40,146,14,10,'#777');desk(f<330);
-  if(f<300)man(300,190,'#777');
-  if(f>80&&f<330)ghost(Math.min(275,-20+(f-80)*1.4),190);
-  if(f>300&&f<330&&f%4<2)box(0,0,400,225,'#fff');
- }else if(r=='empty'&&wait){box(x-9,172,18,18,'#bbb');box(x-7,160,14,13,'#bbb');box(x-8,168,16,4,'#888');box(x-4,168+tick/3%12,2,3,'#fff');box(x+3,168+tick/3%12,2,3,'#fff')}
- else if(!(r=='night'&&wait))man(x,190,'#eee');
- else box(44,146,14,10,'#eee');
+  bed();man(72,82,'#eee');box(48,92,48,40,'#bbb');desk(f<330);
+  if(f<300)man(310,88,'#c22');
+  if(f>80&&f<330)ghost(310,Math.max(118,230-(f-80)*.55));
+  if(f>300&&f<330&&f%4<2)box(0,30,400,195,'#fff');
+ }else if(r=='night'&&wait){man(72,82,'#eee');box(48,92,48,40,'#bbb')}
+ else man(x,y,'#eee',r=='empty'&&wait);
+ if(!wait&&i!=4&&near()){g.fillStyle='#fff';g.fillText('!',x,y-26)}
+ scan();
 }
+function scan(){for(let b=0;b<225;b+=3)box(0,b,400,1,'rgba(0,0,0,.35)');box(0,tick%260-20,400,12,'rgba(255,255,255,.04)')}
+const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
 function loop(){
  tick++;
  if(i==4){
@@ -70,12 +78,15 @@ function loop(){
   if(f==320)txt.textContent='Друг исчез.';
   if(f>480)go(5);
  }else if(wait){if(--wait==0)go(i+1)}
- else x=Math.max(12,Math.min(388,x+dir*2));
+ else{
+  x=Math.max(32,Math.min(368,x+(keys.has('r')-keys.has('l'))*2));
+  y=Math.max(70,Math.min(188,y+(keys.has('d')-keys.has('u'))*2));
+ }
  draw();
 }
-addEventListener('keydown',e=>{const c=e.code;if(c=='ArrowLeft'||c=='KeyA')dir=-1;if(c=='ArrowRight'||c=='KeyD')dir=1;if((c=='KeyE'||c=='Space')&&!e.repeat){e.preventDefault();act()}});
-addEventListener('keyup',()=>dir=0);
-for(const[id,d]of[['l',-1],['r',1]]){const b=document.getElementById(id);b.onpointerdown=()=>dir=d;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>dir=0}
+addEventListener('keydown',e=>{if(K[e.code]){e.preventDefault();keys.add(K[e.code])}if((e.code=='KeyE'||e.code=='Space')&&!e.repeat){e.preventDefault();act()}});
+addEventListener('keyup',e=>keys.delete(K[e.code]));
+for(const k of 'lrud'){const b=document.getElementById(k);b.onpointerdown=()=>keys.add(k);b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys.delete(k)}
 document.getElementById('a').onclick=e=>{e.target.blur();act()};
 go(0);setInterval(loop,1000/60);
 </script></body></html>
