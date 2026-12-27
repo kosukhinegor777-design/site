@@ -1286,39 +1286,48 @@ document.addEventListener('DOMContentLoaded',()=>{
     </section>
   </section>
 
-  <section id="term" aria-label="Терминал отряда">
-  <h2>[ ТЕРМИНАЛ ОТРЯДА ]</h2>
-  <div id="log" role="log" aria-live="polite">Связь установлена. Напишите «помощь» и нажмите Enter.</div>
-  <label>&gt; <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Команда"></label>
+  <section id="map" aria-label="Карта заражения">
+  <h2>[ КАРТА ЗАРАЖЕНИЯ ]</h2>
+  <svg viewBox="0 0 540 260">
+    <g fill="none" stroke="#777" stroke-width="2"><path d="M20 30H220V240H20Z M20 135H120 M160 135H220"/><path d="M270 20H430V120H270Z"/><path d="M260 170H400V245H260Z" stroke-dasharray="6 6"/><path d="M440 120H515V185H440Z"/><path d="M220 100H270 M400 210H475V185" stroke-dasharray="3 5"/></g>
+    <g class="pt" tabindex="0" role="button" aria-label="Дом" data-t="Дом: Здесь монстр с квадратным лицом впервые пришёл ночью."><circle cx="70" cy="80" r="22" fill="transparent"/><circle class="dot" cx="70" cy="80" r="8"/><text x="70" y="108">Дом</text></g><g class="pt" tabindex="0" role="button" aria-label="Комната с компьютером" data-t="Комната с компьютером: Монитор с «ЗЯВОЙ» и «хрумкой». Уровень угрозы низкий."><circle cx="150" cy="190" r="22" fill="transparent"/><circle class="dot" cx="150" cy="190" r="8"/><text x="150" y="218">Комп</text></g><g class="pt" tabindex="0" role="button" aria-label="Спортзал" data-t="Спортзал: Позади парня с конусом пробежал Размытый."><circle cx="350" cy="70" r="22" fill="transparent"/><circle class="dot" cx="350" cy="70" r="8"/><text x="350" y="98">Спортзал</text></g><g class="pt" tabindex="0" role="button" aria-label="Поле" data-t="Поле: Отсюда начались первые досье."><circle cx="330" cy="210" r="22" fill="transparent"/><circle class="dot" cx="330" cy="210" r="8"/><text x="330" y="238">Поле</text></g><g class="pt" tabindex="0" role="button" aria-label="База отряда" data-t="База отряда: Котозайцы. На счету элитного бойца 141 аномалия."><circle cx="470" cy="150" r="22" fill="transparent"/><circle class="dot" cx="470" cy="150" r="8"/><text x="470" y="178">База отряда</text></g>
+  </svg>
+  <p id="mapinfo" role="status">Нажмите на точку.</p>
 </section>
 <style>
-#term{max-width:760px;margin:48px auto;padding:16px;background:#000;color:#ddd;border:1px solid #888;font-family:'Courier New',monospace;text-align:left;scroll-margin-top:52px}
-#log{height:240px;overflow-y:auto;white-space:pre-wrap;margin:12px 0}
-#term label{display:flex;gap:8px;border-top:1px solid #555;padding-top:10px}
-#cmd{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:16px 'Courier New',monospace;caret-color:#fff}
+#map{max-width:760px;margin:48px auto;padding:0 16px;text-align:center;font-family:'Courier New',monospace;scroll-margin-top:52px}
+#map svg{width:100%;background:#0d0d0d;color:#ddd}
+#map text{fill:#ddd;font:15px 'Courier New',monospace;text-anchor:middle}
+.pt{cursor:pointer} .dot{fill:#d22;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#scream{position:fixed;inset:0;z-index:999;background:#000;display:flex;align-items:center;justify-content:center}
+#scream img{width:100%;height:100%;object-fit:contain}
 </style>
 <script>
+document.querySelectorAll('.pt').forEach(p=>{
+  const show=()=>document.getElementById('mapinfo').textContent=p.dataset.t;
+  p.addEventListener('click',show);
+  p.addEventListener('keydown',e=>{if(e.key==='Enter')show()});
+});
+// скример: шанс 30%, между 5-й и 30-й секундой
 (()=>{
-  const log=document.getElementById('log'),cmd=document.getElementById('cmd');
-  const say=t=>{log.append('\n'+t);log.scrollTop=log.scrollHeight};
-  const C={
-    'помощь':'Команды: список, статус, qwils, sklizkiy_gad, отряд, очистить\nНе все команды есть в этом списке.',
-    'список':()=>[...document.querySelectorAll('h1')].map((t,i)=>(i+1)+'. '+t.textContent.trim()).join('\n'),
-    'статус':'Элитный боец: на счету 141 аномалия.\nСостояние: на службе.',
-    'отряд':'«Котозайцы». Добрых не трогают.',
-    'qwils':()=>{setTimeout(()=>say('…или есть.'),2500);return 'Такой записи нет.'},
-    'sklizkiy_gad':'Кто-то тёплый сел рядом с терминалом. Сегодня плохих снов не будет.',
-    'кто здесь':()=>{setTimeout(()=>say('Ты всё ещё читаешь? Не оборачивайся. Шутка. Наверное.'),3000);return 'Я. Из папки без названия.'}
+  let ac;
+  const unlock=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()};
+  addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+  if(Math.random()>=.3)return;
+  const img=new Image();img.src='glaza.jpg';img.alt='';
+  const bell=()=>{
+    if(!ac||ac.state!=='running')return;
+    for(const t0 of [0,.25,.5])for(const [f,v] of [[1318,.2],[2637,.08],[3520,.05]]){
+      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;
+      o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);
+      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.9);
+    }
   };
-  cmd.addEventListener('keydown',e=>{
-    if(e.key!=='Enter')return;
-    const v=cmd.value.trim().toLowerCase().replace(/[?!.]+$/,'');cmd.value='';
-    if(!v)return;
-    if(v==='очистить'){log.textContent='';return}
-    say('> '+v);
-    const r=Object.hasOwn(C,v)?C[v]:'Команда не распознана. Но кто-то её услышал.';
-    say(typeof r==='function'?r():r);
-  });
+  setTimeout(()=>{
+    const d=document.createElement('div');d.id='scream';d.append(img);document.body.append(d);
+    bell();setTimeout(()=>d.remove(),1200);
+  },5000+Math.random()*25000);
 })();
 </script>
 <p style="text-align:center;margin:40px 16px"><a href="ohota.html" style="display:inline-block;color:inherit;border:1px solid currentColor;padding:16px 28px;text-decoration:none">▶ ИГРАТЬ: «ОХОТА КОТОЗАЙЦЕВ»</a></p>
