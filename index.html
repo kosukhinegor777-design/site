@@ -741,6 +741,7 @@
   <div id="panel" hidden>
     <div id="folders"></div>
     <p id="secret" role="status"></p>
+    <button id="nope" type="button">НЕ НАЖИМАЙ</button>
   </div>
 </nav>
 <style>
@@ -1909,6 +1910,63 @@ addEventListener('entered',()=>{
   const title=document.title;
   document.addEventListener('visibilitychange',()=>document.title=document.hidden?'вернись…':title);
 },{once:true});
+</script>
+<style>
+#nope{margin:8px 0 18px;font:bold 16px 'Courier New',monospace;background:#900;color:#fff;border:2px solid #f44;padding:12px 26px;cursor:pointer}
+#peek{position:fixed;bottom:12vh;width:120px;z-index:97;pointer-events:none;transition:transform 2.2s ease}
+#crash{position:fixed;inset:0;z-index:3000;overflow:hidden}
+#crash svg{position:absolute}
+</style>
+<script>
+// Размытый выглядывает из-за края экрана
+addEventListener('entered',()=>{
+  const c=document.createElement('canvas');c.id='peek';c.width=60;c.height=110;c.setAttribute('aria-hidden','true');document.body.append(c);
+  const g=c.getContext('2d');
+  const paint=()=>{
+    g.clearRect(0,0,60,110);g.fillStyle='#111';g.fillRect(10,46,40,64);g.fillRect(2,62,8,40);g.fillRect(50,62,8,40);
+    for(let x=10;x<50;x+=8)for(let y=6;y<46;y+=8){const v=Math.random()*210|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(x,y,8,8)}
+  };
+  let left=true;
+  const place=out=>{
+    c.style.left=left?'0':'auto';c.style.right=left?'auto':'0';
+    c.style.transform=`translateX(${(left?-1:1)*(out?45:105)}%) rotate(${out?(left?14:-14):0}deg)`;
+  };
+  place(false);
+  const next=()=>setTimeout(()=>{
+    left=Math.random()<.5;c.style.transition='none';place(false);c.offsetWidth;c.style.transition='';
+    paint();const t=setInterval(paint,120);place(true);
+    setTimeout(()=>{place(false);setTimeout(()=>{clearInterval(t);next()},2300)},3500);
+  },15000+Math.random()*25000);
+  next();
+},{once:true});
+// кнопка «Не нажимай»
+document.getElementById('nope').addEventListener('click',()=>{
+  if(window.calm){document.getElementById('secret').textContent='Тебя же просили.';return}
+  if(document.getElementById('crash'))return;
+  const snd=new Audio('udar.mp3');snd.play().catch(()=>{});
+  const d=document.createElement('div');d.id='crash';
+  let cracks='';
+  for(let i=0;i<14;i++){let x=50,y=45,p='M50 45';const an=i*.449;for(let k=1;k<6;k++){x+=Math.cos(an+Math.random()-.5)*13;y+=Math.sin(an+Math.random()-.5)*13;p+=' L'+x.toFixed(1)+' '+y.toFixed(1)}cracks+=`<path d="${p}"/>`}
+  d.innerHTML=`<svg id="crk" viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style="opacity:0" fill="none" stroke="#fff" stroke-width=".5">${cracks}</svg><svg id="arm" viewBox="0 0 100 200" style="height:95vh;left:calc(50% - 24vh);top:5vh;fill:#cfcfcf;stroke:#000;stroke-width:2"><path d="M35 200L38 120L12 85Q4 70 14 70L36 95L26 30Q22 4 35 28L48 85L50 8Q56-6 60 10L60 85L72 22Q86 0 81 26L71 95L88 62Q102 48 94 70L72 130L68 200Z"/></svg>`;
+  document.body.append(d);document.documentElement.style.overflow='hidden';
+  const arm=d.querySelector('#arm');
+  arm.animate([{transform:'translateY(110vh) scale(.6)'},{transform:'translateY(0) scale(1.5)'}],{duration:600,easing:'cubic-bezier(.6,0,1,.6)',fill:'forwards'});
+  setTimeout(()=>{
+    d.querySelector('#crk').style.opacity=1;
+    arm.animate([{opacity:1},{opacity:0}],{duration:900,delay:500,fill:'forwards'});
+    // всё, что видно, осыпается вниз
+    document.querySelectorAll('h1,h2,h3,p,img,figure,figcaption,.card,.meta-grid>div,#bar,#folders button,#nope,#map svg,#gate').forEach(el=>{
+      el.animate([{transform:'none'},{transform:`translate(${Math.random()*200-100}px,120vh) rotate(${Math.random()*180-90}deg)`}],
+        {duration:1100+Math.random()*900,delay:Math.random()*500,easing:'cubic-bezier(.5,0,1,1)',fill:'forwards'});
+    });
+  },600);
+  setTimeout(()=>{
+    d.style.background='#fff';d.replaceChildren();d.animate([{opacity:0},{opacity:1}],{duration:800});
+    // на белом экране тишина: убираем остальные эффекты
+    let id=setTimeout(()=>{});while(id--){clearTimeout(id);clearInterval(id)}
+    document.querySelectorAll('#peek,#dusk,#whisper,.eyes,#scream').forEach(e=>e.remove());
+  },3200);
+});
 </script>
 </body>
 </html>
