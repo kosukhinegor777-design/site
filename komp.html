@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рабочий стол</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Courier New',monospace;color:#eee;user-select:none;-webkit-user-select:none}
+#desk{position:absolute;inset:0 0 40px;background:#555}
+.pack{position:absolute;top:18%;width:min(30vw,200px);height:min(52vw,340px);display:flex;align-items:center;justify-content:center;font:bold min(6vw,38px) sans-serif;border:3px solid #222}
+#z{left:18%;background:#c22;border-radius:30px 30px 14px 14px}
+#h{left:54%;background:#449;border-radius:6px}
+.ico{position:relative;display:block;width:100px;margin:10px;background:none;border:0;color:#fff;font:13px 'Courier New',monospace;cursor:pointer;z-index:1}
+.ico b{display:block;font-size:34px}
+.win{position:absolute;z-index:2;left:max(8px,calc(50% - 160px));top:30px;width:320px;max-width:calc(100% - 20px);background:#111;border:2px solid #ccc;text-align:center}
+.bar{display:flex;justify-content:space-between;background:#ccc;color:#000;padding:6px 8px;cursor:move;touch-action:none}
+.win button{font:18px 'Courier New',monospace;background:#000;color:#eee;border:1px solid #eee;margin:2px;min-width:44px;min-height:44px}
+.win canvas{width:100%;display:block}
+#task{position:absolute;left:0;right:0;bottom:0;height:40px;background:#111;border-top:1px solid #888;display:flex;justify-content:space-between;align-items:center;padding:0 12px}
+#task a{color:#eee}
+</style></head><body>
+<div id="desk"><div class="pack" id="z">ГАЗЯВА</div><div class="pack" id="h">хрумка</div></div>
+<div id="task"><a href="index.html">⏻ выключить</a><span id="clock"></span></div>
+<script>
+const desk=document.getElementById('desk');let timer,onKey=null;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function close(){clearInterval(timer);onKey=null;document.querySelector('.win')?.remove()}
+function win(title){
+ close();const w=el('div','win'),bar=el('div','bar'),x=el('span','', '[X]'),body=el('div');
+ bar.append(el('span','',title),x);w.append(bar,body);desk.append(w);x.onpointerdown=e=>{e.stopPropagation();close()};
+ bar.onpointerdown=e=>{const dx=e.clientX-w.offsetLeft,dy=e.clientY-w.offsetTop;bar.setPointerCapture(e.pointerId);
+  bar.onpointermove=m=>{w.style.left=Math.max(0,Math.min(desk.clientWidth-w.offsetWidth,m.clientX-dx))+'px';w.style.top=Math.max(0,Math.min(desk.clientHeight-40,m.clientY-dy))+'px'};
+  bar.onpointerup=()=>bar.onpointermove=null};
+ return body;
+}
+function snake(){
+ const b=win('Змейка'),c=el('canvas'),g=c.getContext('2d'),info=el('div'),pad=el('div');c.width=c.height=300;
+ let s,d,f,over;
+ const food=()=>{do f=[Math.random()*15|0,Math.random()*15|0];while(s.some(p=>p[0]==f[0]&&p[1]==f[1]))};
+ const reset=()=>{s=[[7,7]];d=[1,0];over=false;food()};
+ const turn=(x,y)=>{if(over)return reset();if(s.length<2||x!=-d[0]||y!=-d[1])d=[x,y]};
+ for(const [t,x,y] of [['◄',-1,0],['▲',0,-1],['▼',0,1],['►',1,0]]){const k=el('button','',t);k.onclick=()=>turn(x,y);pad.append(k)}
+ onKey=e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){e.preventDefault();turn(...m)}};
+ b.append(c,info,pad);reset();
+ timer=setInterval(()=>{
+  if(!over){const h=[s[0][0]+d[0],s[0][1]+d[1]];
+   if(h[0]<0||h[1]<0||h[0]>14||h[1]>14||s.some(p=>p[0]==h[0]&&p[1]==h[1]))over=true;
+   else{s.unshift(h);if(h[0]==f[0]&&h[1]==f[1])food();else s.pop()}}
+  g.fillStyle='#000';g.fillRect(0,0,300,300);g.fillStyle='#c22';g.fillRect(f[0]*20+3,f[1]*20+3,14,14);g.fillStyle='#eee';for(const p of s)g.fillRect(p[0]*20+1,p[1]*20+1,18,18);
+  info.textContent=over?'Конец! Нажми стрелку. Счёт: '+(s.length-1):'Счёт: '+(s.length-1);
+ },180);
+}
+function xo(){
+ const b=win('Крестики-нолики'),info=el('div','','Ты играешь за X'),grid=el('div'),cells=[];
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+ const v=i=>cells[i].textContent.trim(),won=p=>L.some(l=>l.every(i=>v(i)==p));let done=false;
+ const check=()=>{if(won('X'))info.textContent='Ты победил!';else if(won('O'))info.textContent='Монитор победил.';else if(cells.every((c,i)=>v(i)))info.textContent='Ничья.';else return false;return done=true};
+ const find=p=>{for(const l of L){const e=l.filter(i=>!v(i));if(e.length==1&&l.filter(i=>v(i)==p).length==2)return e[0]}};
+ for(let i=0;i<9;i++){const c=el('button');c.textContent=' ';c.style.cssText='width:64px;height:64px;vertical-align:top;font-size:30px';
+  c.onclick=()=>{if(done||v(i))return;c.textContent='X';if(check())return;
+   const free=[...Array(9).keys()].filter(k=>!v(k));cells[find('O')??find('X')??(free.includes(4)?4:free[Math.random()*free.length|0])].textContent='O';check()};
+  cells.push(c);grid.append(c);if(i%3==2)grid.append(el('br'))}
+ const again=el('button','','Заново');again.onclick=xo;b.append(info,grid,again);
+}
+function catchIt(){
+ const b=win('Поймай хрумку'),info=el('div'),field=el('div'),t=el('button','','хрумка');let n=0,left=20;
+ field.style.cssText='position:relative;height:240px';t.style.cssText='position:absolute;background:#449;left:40%;top:40%';
+ const move=()=>{t.style.left=Math.random()*70+'%';t.style.top=Math.random()*75+'%'};
+ const show=()=>info.textContent='Поймано: '+n+'  Время: '+left;
+ t.onpointerdown=()=>{if(left){n++;move();show()}};
+ field.append(t);b.append(info,field);show();let k=0;
+ timer=setInterval(()=>{if(++k%5==0){left--;if(!left){clearInterval(timer);t.remove();info.textContent='Время вышло. Поймано: '+n;return}show()}if(k%4==0)move()},200);
+}
+for(const [icon,name,fn] of [['🐍','змейка',snake],['❌','крестики',xo],['🥜','поймай',catchIt],['❔','новая папка',()=>{win('???').append(el('p','','Этой иконки вчера не было.'))}]]){
+ const i=el('button','ico');i.append(el('b','',icon),name);i.onclick=fn;desk.append(i);
+}
+addEventListener('keydown',e=>onKey&&onKey(e));
+// часы иногда идут назад
+let min=12*60+35;setInterval(()=>{min=(min+(Math.random()<.2?-3:1)+1440)%1440;document.getElementById('clock').textContent=String(min/60|0).padStart(2,'0')+':'+String(min%60).padStart(2,'0')},2000);
+</script></body></html>
