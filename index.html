@@ -728,7 +728,6 @@
   gate.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     if(gate.dataset.used)return;gate.dataset.used=1;
     window.calm=b.dataset.calm==='1';
-    new Audio('stuk.mp3').play().catch(()=>{});
     b.classList.add('go');
     setTimeout(()=>{gate.classList.add('gone');document.documentElement.style.overflow='';dispatchEvent(new Event('entered'))},1500);
     setTimeout(()=>gate.remove(),2200);
@@ -1884,6 +1883,32 @@ body.broken>*:not(#horror){animation:broke .18s steps(2) infinite}
     },3100);
   };
 })();
+</script>
+<style>
+#dusk{position:fixed;inset:0;pointer-events:none;z-index:90;background:radial-gradient(circle,transparent 52%,#000 130%);animation:dusk 7s ease-in-out infinite}
+@keyframes dusk{50%{opacity:.55}}
+.eyes{position:fixed;z-index:95;pointer-events:none;display:flex;gap:14px;opacity:0;transition:opacity 2s}
+.eyes i{width:7px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
+#whisper{position:fixed;left:0;right:0;bottom:18%;z-index:96;pointer-events:none;text-align:center;font:18px 'Courier New',monospace;color:#fff;text-shadow:0 0 6px #000,0 0 6px #000;opacity:0;transition:opacity 1.5s}
+</style>
+<div id="dusk" aria-hidden="true"></div><div id="whisper" aria-hidden="true"></div>
+<script>
+// тихая жуть: глаза у края, шёпот, заголовок вкладки
+addEventListener('entered',()=>{
+  const eyes=document.createElement('div');eyes.className='eyes';eyes.innerHTML='<i></i><i></i>';document.body.append(eyes);
+  const peek=()=>setTimeout(()=>{
+    eyes.style.transition='opacity 2s';
+    eyes.style.left=(Math.random()<.5?3:86)+'vw';eyes.style.top=(20+Math.random()*65)+'vh';eyes.style.opacity=.8;
+    setTimeout(()=>{eyes.style.opacity=0;peek()},3500);
+  },12000+Math.random()*18000);
+  peek();
+  // подвёл курсор или палец — глаза сразу гаснут
+  addEventListener('pointermove',e=>{const r=eyes.getBoundingClientRect();if(Math.hypot(e.clientX-r.x,e.clientY-r.y)<110){eyes.style.transition='none';eyes.style.opacity=0}});
+  const w=document.getElementById('whisper'),lines=['ты всё ещё здесь?','не оборачивайся','он тоже это читает','дверь за тобой не закрылась'];let k=0;
+  setInterval(()=>{w.textContent=lines[k++%lines.length];w.style.opacity=.85;setTimeout(()=>w.style.opacity=0,3500)},47000);
+  const title=document.title;
+  document.addEventListener('visibilitychange',()=>document.title=document.hidden?'вернись…':title);
+},{once:true});
 </script>
 </body>
 </html>
