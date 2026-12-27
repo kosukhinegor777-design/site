@@ -1302,7 +1302,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 #mapwrap{display:flex;gap:12px;align-items:center}
 #mapwrap svg{flex:1;min-width:0}
 #evidence{flex:1;min-width:0;margin:0;border:1px solid #888;padding:6px;font-size:12px}
-#evidence img{display:block;width:100%;height:auto;filter:grayscale(1)}
+#evidence img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;filter:grayscale(1)}
 #evidence[hidden]{display:none}
 #map.open{max-width:1100px}
 @media(max-width:700px){#mapwrap{flex-direction:column}#mapwrap svg,#evidence{flex:none;width:100%;box-sizing:border-box}}
@@ -1317,9 +1317,11 @@ document.addEventListener('DOMContentLoaded',()=>{
 document.querySelectorAll('.pt').forEach(p=>{
   const show=()=>{
     document.getElementById('mapinfo').textContent=p.dataset.t;
-    const comp=p.dataset.t.startsWith('Комната с компьютером');
-    document.getElementById('evidence').hidden=!comp;
-    document.getElementById('map').classList.toggle('open',comp);
+    const PH={'Дом':['dom.jpg','КАМЕРА 01 // ДОМ'],'Комната с компьютером':['mesto.jpg','СНЯТО НА МЕСТЕ АНОМАЛИИ'],'Спортзал':['razmytyi.jpg','СПОРТЗАЛ // РАЗМЫТЫЙ'],'База отряда':['boec.jpg','ЭЛИТНЫЙ БОЕЦ // КОТОЗАЙЦЫ']};
+    const ph=PH[p.dataset.t.split(':')[0]],fig=document.getElementById('evidence');
+    fig.hidden=!ph;
+    if(ph){const im=fig.querySelector('img');im.src=ph[0];im.alt=ph[1];fig.querySelector('figcaption').textContent=ph[1]}
+    document.getElementById('map').classList.toggle('open',!!ph);
   };
   p.addEventListener('click',show);
   p.addEventListener('keydown',e=>{if(e.key==='Enter')show()});
