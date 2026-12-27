@@ -753,7 +753,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   add('▒▒▒▒▒','БЕЗ НАЗВАНИЯ',()=>{
     const p=document.getElementById('secret');n++;
     p.textContent=['Папка пуста.','Папка всё ещё пуста. Почти.','Меня нет ни в одном досье. Но ты открыл меня три раза. Теперь я знаю, как ты выглядишь.'][Math.min(n,3)-1];
-    if(n===3){document.body.classList.add('blink');setTimeout(()=>document.body.classList.remove('blink'),1000)}
+    if(n===3){n=0;open(false);window.eatYou()}
   });
 });
 </script>
@@ -1813,6 +1813,45 @@ document.querySelectorAll('.pt').forEach(p=>{
     next();
   },35000+Math.random()*25000);
   next();
+})();
+</script>
+<style>
+body.broken>*:not(#horror){animation:broke .18s steps(2) infinite}
+@keyframes broke{0%{transform:translate(-9px,3px) skewX(4deg)}50%{transform:translate(8px,-5px) rotate(1.5deg)}100%{transform:translate(-3px,7px) skewX(-7deg)}}
+#horror{position:fixed;inset:0;z-index:2000;overflow:hidden}
+#horror .hand{position:absolute;width:46vmin;fill:#ddd;stroke:#000;stroke-width:2;transition:transform 1.4s cubic-bezier(.2,.8,.3,1)}
+#horror p{position:absolute;left:0;right:0;top:44%;margin:0;font:bold 9vmin 'Courier New',monospace;color:#fff;background:#000;text-align:center;padding:8px}
+#horror.eat{background:#000}
+#horror img{width:100%;height:100%;object-fit:contain;animation:bite .22s infinite alternate}
+@keyframes bite{from{transform:scale(1)}to{transform:scale(1.7) translateY(6%)}}
+</style>
+<script>
+// пустая папка: голос, поломка, руки, скример
+(()=>{
+  const voice=new Audio('zrya.mp3'),eat=new Audio('skrimer.mp3');eat.volume=.75;
+  const face=new Image();face.src='pozhiratel.jpg';face.alt='';
+  const HAND='<svg viewBox="0 0 100 200"><path d="M35 200L38 120L12 85Q4 70 14 70L36 95L26 30Q26 16 35 28L48 85L50 8Q56-4 60 10L60 85L72 22Q80 10 81 26L71 95L88 62Q98 54 94 70L72 130L68 200Z"/></svg>';
+  let busy=false;
+  window.eatYou=()=>{
+    if(busy)return;busy=true;
+    // разрешаем второй звук прямо во время клика
+    eat.muted=true;eat.play().then(()=>{eat.pause();eat.currentTime=0;eat.muted=false}).catch(()=>{eat.muted=false});
+    voice.currentTime=0;voice.play().catch(()=>{});
+    const d=document.createElement('div');d.id='horror';
+    d.innerHTML='<p>ЗРЯ ТЫ ЭТО СДЕЛАЛ</p>';
+    document.body.append(d);document.body.classList.add('broken');
+    // [позиция, поворот]
+    [['left:-10vmin;top:8%',90],['right:-10vmin;top:20%',-90],['left:10%;bottom:-20vmin',10],['right:8%;bottom:-20vmin',-15],['left:30%;top:-20vmin',180],['left:-10vmin;bottom:12%',65]].forEach(([pos,r],i)=>{
+      const w=document.createElement('div');w.innerHTML=HAND;const s=w.firstChild;
+      s.setAttribute('class','hand');s.style.cssText=pos+';transform:rotate('+r+'deg) translateY(110%)';d.append(s);
+      setTimeout(()=>s.style.transform='rotate('+r+'deg) translateY(0)',300+i*350);
+    });
+    setTimeout(()=>{
+      d.className='eat';d.replaceChildren(face);
+      eat.muted=false;eat.currentTime=0;eat.play().catch(()=>{});
+      setTimeout(()=>{d.remove();document.body.classList.remove('broken');busy=false},3100);
+    },3100);
+  };
 })();
 </script>
 </body>
