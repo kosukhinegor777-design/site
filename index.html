@@ -1286,7 +1286,42 @@ document.addEventListener('DOMContentLoaded',()=>{
     </section>
   </section>
 
-  <p style="text-align:center;margin:40px 16px"><a href="ohota.html" style="display:inline-block;color:inherit;border:1px solid currentColor;padding:16px 28px;text-decoration:none">▶ ИГРАТЬ: «ОХОТА КОТОЗАЙЦЕВ»</a></p>
+  <section id="term" aria-label="Терминал отряда">
+  <h2>[ ТЕРМИНАЛ ОТРЯДА ]</h2>
+  <div id="log" role="log" aria-live="polite">Связь установлена. Напишите «помощь» и нажмите Enter.</div>
+  <label>&gt; <input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Команда"></label>
+</section>
+<style>
+#term{max-width:760px;margin:48px auto;padding:16px;background:#000;color:#ddd;border:1px solid #888;font-family:'Courier New',monospace;text-align:left;scroll-margin-top:52px}
+#log{height:240px;overflow-y:auto;white-space:pre-wrap;margin:12px 0}
+#term label{display:flex;gap:8px;border-top:1px solid #555;padding-top:10px}
+#cmd{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:16px 'Courier New',monospace;caret-color:#fff}
+</style>
+<script>
+(()=>{
+  const log=document.getElementById('log'),cmd=document.getElementById('cmd');
+  const say=t=>{log.append('\n'+t);log.scrollTop=log.scrollHeight};
+  const C={
+    'помощь':'Команды: список, статус, qwils, sklizkiy_gad, отряд, очистить\nНе все команды есть в этом списке.',
+    'список':()=>[...document.querySelectorAll('h1')].map((t,i)=>(i+1)+'. '+t.textContent.trim()).join('\n'),
+    'статус':'Элитный боец: на счету 141 аномалия.\nСостояние: на службе.',
+    'отряд':'«Котозайцы». Добрых не трогают.',
+    'qwils':()=>{setTimeout(()=>say('…или есть.'),2500);return 'Такой записи нет.'},
+    'sklizkiy_gad':'Кто-то тёплый сел рядом с терминалом. Сегодня плохих снов не будет.',
+    'кто здесь':()=>{setTimeout(()=>say('Ты всё ещё читаешь? Не оборачивайся. Шутка. Наверное.'),3000);return 'Я. Из папки без названия.'}
+  };
+  cmd.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    const v=cmd.value.trim().toLowerCase().replace(/[?!.]+$/,'');cmd.value='';
+    if(!v)return;
+    if(v==='очистить'){log.textContent='';return}
+    say('> '+v);
+    const r=Object.hasOwn(C,v)?C[v]:'Команда не распознана. Но кто-то её услышал.';
+    say(typeof r==='function'?r():r);
+  });
+})();
+</script>
+<p style="text-align:center;margin:40px 16px"><a href="ohota.html" style="display:inline-block;color:inherit;border:1px solid currentColor;padding:16px 28px;text-decoration:none">▶ ИГРАТЬ: «ОХОТА КОТОЗАЙЦЕВ»</a></p>
   <p style="text-align:center;margin:40px 16px"><a href="igra.html" style="display:inline-block;color:inherit;border:1px solid currentColor;padding:16px 28px;text-decoration:none">▶ ИГРАТЬ: «ЛУЧШИЙ ДРУГ»</a></p>
 
     <footer>
