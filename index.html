@@ -1891,6 +1891,8 @@ body.broken>*:not(#horror){animation:broke .18s steps(2) infinite}
 .eyes i{width:7px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
 #whisper{position:fixed;left:0;right:0;bottom:18%;z-index:96;pointer-events:none;text-align:center;font:18px 'Courier New',monospace;color:#fff;text-shadow:0 0 6px #000,0 0 6px #000;opacity:0;transition:opacity 1.5s}
 </style>
+<a id="pc" href="komp.html" aria-label="Старый компьютер">🖥️ ПК</a>
+<style>#pc{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99;background:#000;color:#fff;border:2px solid #fff;padding:10px 14px;font:bold 16px 'Courier New',monospace;text-decoration:none}</style>
 <div id="dusk" aria-hidden="true"></div><div id="whisper" aria-hidden="true"></div>
 <script>
 // тихая жуть: глаза у края, шёпот, заголовок вкладки
@@ -1910,6 +1912,5 @@ addEventListener('entered',()=>{
   document.addEventListener('visibilitychange',()=>document.title=document.hidden?'вернись…':title);
 },{once:true});
 </script>
-<p style="text-align:right;margin:24px 16px"><a href="komp.html" aria-label="Старый компьютер" style="text-decoration:none;opacity:.35;font-size:20px">🖥️</a></p>
 </body>
 </html>
