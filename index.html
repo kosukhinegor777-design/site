@@ -1328,22 +1328,17 @@ document.querySelectorAll('.pt').forEach(p=>{
 });
 // скример: шанс 30%, между 5-й и 30-й секундой
 (()=>{
-  let ac;
-  const unlock=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()};
-  addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+  const udar=new Audio('udar.mp3');let ready=false;
+  const unlock=()=>{
+    if(ready)return;ready=true;udar.muted=true;
+    udar.play().then(()=>{udar.pause();udar.currentTime=0;udar.muted=false}).catch(()=>{ready=false;udar.muted=false});
+  };
+  addEventListener('click',unlock);addEventListener('keydown',unlock);
   if(Math.random()>=.3)return;
   const img=new Image();img.src='glaza.jpg';img.alt='';
-  const bell=()=>{
-    if(!ac||ac.state!=='running')return;
-    for(const t0 of [0,.25,.5])for(const [f,v] of [[1318,.2],[2637,.08],[3520,.05]]){
-      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;
-      o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);
-      o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.9);
-    }
-  };
   setTimeout(()=>{
     const d=document.createElement('div');d.id='scream';d.append(img);document.body.append(d);
-    bell();setTimeout(()=>d.remove(),1200);
+    udar.muted=false;udar.currentTime=0;udar.play().catch(()=>{});setTimeout(()=>d.remove(),1200);
   },5000+Math.random()*25000);
 })();
 </script>
@@ -1804,5 +1799,21 @@ document.querySelectorAll('.pt').forEach(p=>{
       requestAnimationFrame(render);
     })();
   </script>
+<script>
+// стук: каждые 35–60 секунд, пока посетитель на сайте
+(()=>{
+  const knock=new Audio('stuk.mp3');let ready=false;
+  const unlock=()=>{
+    if(ready)return;ready=true;knock.muted=true;
+    knock.play().then(()=>{knock.pause();knock.currentTime=0;knock.muted=false}).catch(()=>{ready=false;knock.muted=false});
+  };
+  addEventListener('click',unlock);addEventListener('keydown',unlock);
+  const next=()=>setTimeout(()=>{
+    if(!document.hidden){knock.muted=false;knock.currentTime=0;knock.play().catch(()=>{})}
+    next();
+  },35000+Math.random()*25000);
+  next();
+})();
+</script>
 </body>
 </html>
