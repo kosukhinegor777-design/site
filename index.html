@@ -709,7 +709,46 @@
 </head>
 <body>
   <!-- Главный экран с ASCII-глазом -->
-  <section class="eye-hero" id="hero" aria-label="Наблюдающий глаз">
+  <nav id="cab" aria-label="Картотека аномалий">
+  <h2>[ КАРТОТЕКА АНОМАЛИЙ ]</h2>
+  <div id="folders"></div>
+  <p id="secret" role="status"></p>
+</nav>
+<style>
+#cab{max-width:900px;margin:32px auto;padding:0 16px;text-align:center;position:relative;z-index:2;font-family:'Courier New',monospace}
+#folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 12px;margin-top:28px}
+#folders button{position:relative;min-height:96px;font:bold 14px 'Courier New',monospace;background:#1c1c1c;color:#eee;border:1px solid #888;padding:10px;cursor:pointer;overflow-wrap:anywhere}
+#folders button::before{content:"";position:absolute;left:-1px;top:-11px;width:45%;height:10px;background:#1c1c1c;border:1px solid #888;border-bottom:0}
+#folders button:hover,#folders button:focus-visible{transform:translateY(-4px)}
+#folders small{display:inline-block;margin-top:8px;border:1px solid;padding:2px 6px;transform:rotate(-4deg);font-size:11px}
+#secret{min-height:3em;font-size:18px}
+.blink{animation:blink .15s 6}
+@keyframes blink{50%{filter:invert(1)}}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+  const box=document.getElementById('folders');
+  const add=(name,stamp,click)=>{
+    const b=document.createElement('button');b.type='button';b.append(name,document.createElement('br'));
+    const s=document.createElement('small');s.textContent=stamp;b.append(s);b.onclick=click;box.append(b);
+  };
+  document.querySelectorAll('h1').forEach(t=>{
+    const sec=t.closest('section')||t,all=sec.querySelector('.meta-grid');
+    const m=all&&[...all.children].find(d=>d.textContent.includes('угрозы'));
+    let stamp=m&&m.querySelector('span')?m.querySelector('span').textContent:'ДОСЬЕ';
+    if(sec.id==='legend')stamp='ЛЕГЕНДА';
+    if(sec.id==='cat-squad'||sec.id==='elite')stamp='ОХОТНИКИ';
+    add(t.textContent.trim(),stamp,()=>sec.scrollIntoView({behavior:'smooth'}));
+  });
+  let n=0;
+  add('▒▒▒▒▒','БЕЗ НАЗВАНИЯ',()=>{
+    const p=document.getElementById('secret');n++;
+    p.textContent=['Папка пуста.','Папка всё ещё пуста. Почти.','Меня нет ни в одном досье. Но ты открыл меня три раза. Теперь я знаю, как ты выглядишь.'][Math.min(n,3)-1];
+    if(n===3){document.body.classList.add('blink');setTimeout(()=>document.body.classList.remove('blink'),1000)}
+  });
+});
+</script>
+<section class="eye-hero" id="hero" aria-label="Наблюдающий глаз">
     <canvas id="eyeCanvas"></canvas>
     <a class="scroll-hint" id="scrollHint" href="#dossier">▼ SCROLL ▼</a>
   </section>
