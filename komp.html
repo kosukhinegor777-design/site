@@ -2,10 +2,8 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Рабочий стол</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Courier New',monospace;color:#eee;user-select:none;-webkit-user-select:none}
-#desk{position:absolute;inset:0 0 40px;background:#555}
-.pack{position:absolute;top:18%;width:min(30vw,200px);height:min(52vw,340px);display:flex;align-items:center;justify-content:center;font:bold min(6vw,38px) sans-serif;border:3px solid #222}
-#z{left:18%;background:#c22;border-radius:30px 30px 14px 14px}
-#h{left:54%;background:#449;border-radius:6px}
+#desk{position:absolute;inset:0 0 40px;background:#555 url(oboi.jpg) center/contain no-repeat}
+.ico{text-shadow:0 0 4px #000,0 0 4px #000}
 .ico{position:relative;display:block;width:100px;margin:10px;background:none;border:0;color:#fff;font:13px 'Courier New',monospace;cursor:pointer;z-index:1}
 .ico b{display:block;font-size:34px}
 .win{position:absolute;z-index:2;left:max(8px,calc(50% - 160px));top:30px;width:320px;max-width:calc(100% - 20px);background:#111;border:2px solid #ccc;text-align:center}
@@ -15,7 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Cour
 #task{position:absolute;left:0;right:0;bottom:0;height:40px;background:#111;border-top:1px solid #888;display:flex;justify-content:space-between;align-items:center;padding:0 12px}
 #task a{color:#eee}
 </style></head><body>
-<div id="desk"><div class="pack" id="z">ГАЗЯВА</div><div class="pack" id="h">хрумка</div></div>
+<div id="desk"></div>
 <div id="task"><a href="index.html">⏻ выключить</a><span id="clock"></span></div>
 <script>
 const desk=document.getElementById('desk');let timer,onKey=null;
