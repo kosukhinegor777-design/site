@@ -710,12 +710,18 @@
 <body>
   <!-- Главный экран с ASCII-глазом -->
   <nav id="cab" aria-label="Картотека аномалий">
-  <h2>[ КАРТОТЕКА АНОМАЛИЙ ]</h2>
-  <div id="folders"></div>
-  <p id="secret" role="status"></p>
+  <button id="bar" type="button" aria-expanded="false" aria-controls="panel">[ АНОМАЛИИ ▼ ]</button>
+  <div id="panel" hidden>
+    <div id="folders"></div>
+    <p id="secret" role="status"></p>
+  </div>
 </nav>
 <style>
-#cab{max-width:900px;margin:32px auto;padding:0 16px;text-align:center;position:relative;z-index:2;font-family:'Courier New',monospace}
+#cab{position:fixed;top:0;left:0;right:0;z-index:100;text-align:center;font-family:'Courier New',monospace}
+#bar{display:block;width:100%;font:bold 16px 'Courier New',monospace;background:#0d0d0d;color:#eee;border:0;border-bottom:1px solid #888;padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;cursor:pointer}
+#panel{background:#0d0d0d;border-bottom:1px solid #888;max-height:75vh;overflow-y:auto;padding:0 16px}
+body{padding-top:48px}
+.dossier{scroll-margin-top:52px}
 #folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 12px;margin-top:28px}
 #folders button{position:relative;min-height:96px;font:bold 14px 'Courier New',monospace;background:#1c1c1c;color:#eee;border:1px solid #888;padding:10px;cursor:pointer;overflow-wrap:anywhere}
 #folders button::before{content:"";position:absolute;left:-1px;top:-11px;width:45%;height:10px;background:#1c1c1c;border:1px solid #888;border-bottom:0}
@@ -727,7 +733,10 @@
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
-  const box=document.getElementById('folders');
+  const box=document.getElementById('folders'),bar=document.getElementById('bar'),panel=document.getElementById('panel');
+  const open=v=>{panel.hidden=!v;bar.setAttribute('aria-expanded',v);bar.textContent=v?'[ АНОМАЛИИ ▲ ]':'[ АНОМАЛИИ ▼ ]'};
+  bar.onclick=()=>open(panel.hidden);
+  addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
   const add=(name,stamp,click)=>{
     const b=document.createElement('button');b.type='button';b.append(name,document.createElement('br'));
     const s=document.createElement('small');s.textContent=stamp;b.append(s);b.onclick=click;box.append(b);
@@ -738,7 +747,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     let stamp=m&&m.querySelector('span')?m.querySelector('span').textContent:'ДОСЬЕ';
     if(sec.id==='legend')stamp='ЛЕГЕНДА';
     if(sec.id==='cat-squad'||sec.id==='elite')stamp='ОХОТНИКИ';
-    add(t.textContent.trim(),stamp,()=>sec.scrollIntoView({behavior:'smooth'}));
+    add(t.textContent.trim(),stamp,()=>{open(false);sec.scrollIntoView({behavior:'smooth'})});
   });
   let n=0;
   add('▒▒▒▒▒','БЕЗ НАЗВАНИЯ',()=>{
