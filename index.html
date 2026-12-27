@@ -708,6 +708,34 @@
   </style>
 </head>
 <body>
+<div id="gate" role="dialog" aria-label="Выберите дверь">
+  <button type="button" data-calm="0"><span class="door"><span class="leaf"></span></span>ДВЕРЬ</button>
+  <button type="button" data-calm="1"><span class="door"><span class="leaf"></span></span>ДВЕРЬ БЕЗ СКРИМЕРОВ</button>
+</div>
+<style>
+#gate{position:fixed;inset:0;z-index:1500;background:#000;display:flex;flex-wrap:wrap;gap:6vw;align-items:center;justify-content:center;align-content:center;transition:opacity .6s}
+#gate button{background:none;border:0;color:#ddd;font:bold 15px 'Courier New',monospace;cursor:pointer;width:min(40vw,220px);padding:0}
+#gate .door{display:block;position:relative;height:min(68vw,360px);margin-bottom:14px;border:4px solid #888;background:#fff;perspective:700px}
+#gate .leaf{position:absolute;inset:0;background:#161616;border:1px solid #777;box-shadow:inset 0 0 0 14px #161616,inset 0 0 0 16px #555;transform-origin:left;transition:transform 1.3s ease-in}
+#gate .leaf::after{content:"";position:absolute;right:12%;top:52%;width:12px;height:12px;border-radius:50%;background:#ccc}
+#gate button:hover .leaf,#gate button:focus-visible .leaf{transform:rotateY(-12deg)}
+#gate button.go .leaf{transform:rotateY(-100deg)}
+#gate.gone{opacity:0;pointer-events:none}
+</style>
+<script>
+(()=>{
+  const gate=document.getElementById('gate');document.documentElement.style.overflow='hidden';
+  gate.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    if(gate.dataset.used)return;gate.dataset.used=1;
+    window.calm=b.dataset.calm==='1';
+    new Audio('stuk.mp3').play().catch(()=>{});
+    b.classList.add('go');
+    setTimeout(()=>{gate.classList.add('gone');document.documentElement.style.overflow='';dispatchEvent(new Event('entered'))},1500);
+    setTimeout(()=>gate.remove(),2200);
+  }));
+})();
+</script>
+
   <!-- Главный экран с ASCII-глазом -->
   <nav id="cab" aria-label="Картотека аномалий">
   <button id="bar" type="button" aria-expanded="false" aria-controls="panel">[ АНОМАЛИИ ▼ ]</button>
@@ -1336,10 +1364,12 @@ document.querySelectorAll('.pt').forEach(p=>{
   addEventListener('click',unlock);addEventListener('keydown',unlock);
   if(Math.random()>=.3)return;
   const img=new Image();img.src='glaza.jpg';img.alt='';
+  addEventListener('entered',()=>{ if(window.calm)return;
   setTimeout(()=>{
     const d=document.createElement('div');d.id='scream';d.append(img);document.body.append(d);
     udar.muted=false;udar.currentTime=0;udar.play().catch(()=>{});setTimeout(()=>d.remove(),1200);
   },5000+Math.random()*25000);
+  },{once:true});
 })();
 </script>
 <p style="text-align:center;margin:40px 16px"><a href="ohota.html" style="display:inline-block;color:inherit;border:1px solid currentColor;padding:16px 28px;text-decoration:none">▶ ИГРАТЬ: «ОХОТА КОТОЗАЙЦЕВ»</a></p>
@@ -1833,6 +1863,7 @@ body.broken>*:not(#horror){animation:broke .18s steps(2) infinite}
   const HAND='<svg viewBox="0 0 100 200"><path d="M35 200L38 120L12 85Q4 70 14 70L36 95L26 30Q26 16 35 28L48 85L50 8Q56-4 60 10L60 85L72 22Q80 10 81 26L71 95L88 62Q98 54 94 70L72 130L68 200Z"/></svg>';
   let busy=false;
   window.eatYou=()=>{
+    if(window.calm){document.getElementById('panel').hidden=false;document.getElementById('secret').textContent='Зря ты это сделал.';return}
     if(busy)return;busy=true;
     // разрешаем второй звук прямо во время клика
     eat.muted=true;eat.play().then(()=>{eat.pause();eat.currentTime=0;eat.muted=false}).catch(()=>{eat.muted=false});
