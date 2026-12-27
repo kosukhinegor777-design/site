@@ -1288,14 +1288,24 @@ document.addEventListener('DOMContentLoaded',()=>{
 
   <section id="map" aria-label="Карта заражения">
   <h2>[ КАРТА ЗАРАЖЕНИЯ ]</h2>
+  <div id="mapwrap">
+  <figure id="evidence" hidden><img src="mesto.jpg" alt="Кадр камеры: комната с компьютером, на полу лежит человек, рядом жёлтые метки и эмблема отряда Котозайцев"><figcaption>СНЯТО НА МЕСТЕ АНОМАЛИИ</figcaption></figure>
   <svg viewBox="0 0 540 260">
     <g fill="none" stroke="#777" stroke-width="2"><path d="M20 30H220V240H20Z M20 135H120 M160 135H220"/><path d="M270 20H430V120H270Z"/><path d="M260 170H400V245H260Z" stroke-dasharray="6 6"/><path d="M440 120H515V185H440Z"/><path d="M220 100H270 M400 210H475V185" stroke-dasharray="3 5"/></g>
     <g class="pt" tabindex="0" role="button" aria-label="Дом" data-t="Дом: Здесь монстр с квадратным лицом впервые пришёл ночью."><circle cx="70" cy="80" r="22" fill="transparent"/><circle class="dot" cx="70" cy="80" r="8"/><text x="70" y="108">Дом</text></g><g class="pt" tabindex="0" role="button" aria-label="Комната с компьютером" data-t="Комната с компьютером: Монитор с «ЗЯВОЙ» и «хрумкой». Уровень угрозы низкий."><circle cx="150" cy="190" r="22" fill="transparent"/><circle class="dot" cx="150" cy="190" r="8"/><text x="150" y="218">Комп</text></g><g class="pt" tabindex="0" role="button" aria-label="Спортзал" data-t="Спортзал: Позади парня с конусом пробежал Размытый."><circle cx="350" cy="70" r="22" fill="transparent"/><circle class="dot" cx="350" cy="70" r="8"/><text x="350" y="98">Спортзал</text></g><g class="pt" tabindex="0" role="button" aria-label="Поле" data-t="Поле: Отсюда начались первые досье."><circle cx="330" cy="210" r="22" fill="transparent"/><circle class="dot" cx="330" cy="210" r="8"/><text x="330" y="238">Поле</text></g><g class="pt" tabindex="0" role="button" aria-label="База отряда" data-t="База отряда: Котозайцы. На счету элитного бойца 141 аномалия."><circle cx="470" cy="150" r="22" fill="transparent"/><circle class="dot" cx="470" cy="150" r="8"/><text x="470" y="178">База отряда</text></g>
   </svg>
+  </div>
   <p id="mapinfo" role="status">Нажмите на точку.</p>
 </section>
 <style>
 #map{max-width:760px;margin:48px auto;padding:0 16px;text-align:center;font-family:'Courier New',monospace;scroll-margin-top:52px}
+#mapwrap{display:flex;gap:12px;align-items:center}
+#mapwrap svg{flex:1;min-width:0}
+#evidence{flex:1;min-width:0;margin:0;border:1px solid #888;padding:6px;font-size:12px}
+#evidence img{display:block;width:100%;height:auto;filter:grayscale(1)}
+#evidence[hidden]{display:none}
+#map.open{max-width:1100px}
+@media(max-width:700px){#mapwrap{flex-direction:column}#mapwrap svg,#evidence{flex:none;width:100%;box-sizing:border-box}}
 #map svg{width:100%;background:#0d0d0d;color:#ddd}
 #map text{fill:#ddd;font:15px 'Courier New',monospace;text-anchor:middle}
 .pt{cursor:pointer} .dot{fill:#d22;animation:pulse 1.6s infinite}
@@ -1305,7 +1315,12 @@ document.addEventListener('DOMContentLoaded',()=>{
 </style>
 <script>
 document.querySelectorAll('.pt').forEach(p=>{
-  const show=()=>document.getElementById('mapinfo').textContent=p.dataset.t;
+  const show=()=>{
+    document.getElementById('mapinfo').textContent=p.dataset.t;
+    const comp=p.dataset.t.startsWith('Комната с компьютером');
+    document.getElementById('evidence').hidden=!comp;
+    document.getElementById('map').classList.toggle('open',comp);
+  };
   p.addEventListener('click',show);
   p.addEventListener('keydown',e=>{if(e.key==='Enter')show()});
 });
