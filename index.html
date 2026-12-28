@@ -1828,22 +1828,6 @@ document.querySelectorAll('.pt').forEach(p=>{
       requestAnimationFrame(render);
     })();
   </script>
-<script>
-// стук: каждые 35–60 секунд, пока посетитель на сайте
-(()=>{
-  const knock=new Audio('stuk.mp3');let ready=false;
-  const unlock=()=>{
-    if(ready)return;ready=true;knock.muted=true;
-    knock.play().then(()=>{knock.pause();knock.currentTime=0;knock.muted=false}).catch(()=>{ready=false;knock.muted=false});
-  };
-  addEventListener('click',unlock);addEventListener('keydown',unlock);
-  const next=()=>setTimeout(()=>{
-    if(!document.hidden){knock.muted=false;knock.currentTime=0;knock.play().catch(()=>{})}
-    next();
-  },35000+Math.random()*25000);
-  next();
-})();
-</script>
 <style>
 body.broken>*:not(#horror){animation:broke .18s steps(2) infinite}
 @keyframes broke{0%{transform:translate(-9px,3px) skewX(4deg)}50%{transform:translate(8px,-5px) rotate(1.5deg)}100%{transform:translate(-3px,7px) skewX(-7deg)}}
