@@ -1903,10 +1903,16 @@ addEventListener('entered',()=>{
 // «я знаю откуда ты»: IP посетителя видит только он сам, сайт его не сохраняет
 addEventListener('entered',()=>{
   let ip='';
-  fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>ip=d.ip).catch(()=>{});
+  let place='';
+  const get=u=>fetch(u).then(r=>r.json());
+  get('https://ipwho.is/').then(d=>{
+    if(!d.success)throw 0;ip=d.ip;
+    let c=d.country;try{c=new Intl.DisplayNames(['ru'],{type:'region'}).of(d.country_code)}catch(e){}
+    place=[c,d.city].filter(Boolean).join(', ');
+  }).catch(()=>get('https://api.ipify.org?format=json').then(d=>ip=d.ip).catch(()=>{}));
   const show=()=>{
     const box=document.createElement('div');box.id='ipbox';box.setAttribute('role','status');document.body.append(box);
-    const text='я знаю откуда ты\n'+(ip||'адрес скрыт… пока');let i=0;
+    const text='я знаю откуда ты\n'+(ip||'адрес скрыт… пока')+(place?'\n'+place:'');let i=0;
     const t=setInterval(()=>{box.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(t);setTimeout(()=>box.remove(),4000)}},110);
     setTimeout(show,120000+Math.random()*60000);
   };
