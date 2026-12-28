@@ -1912,5 +1912,22 @@ addEventListener('entered',()=>{
   document.addEventListener('visibilitychange',()=>document.title=document.hidden?'вернись…':title);
 },{once:true});
 </script>
+<style>
+#ipbox{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:1200;width:min(88vw,420px);box-sizing:border-box;background:#000;color:#fff;border:1px solid #fff;padding:22px;text-align:center;font:bold 20px 'Courier New',monospace;pointer-events:none;white-space:pre-line;overflow-wrap:anywhere}
+</style>
+<script>
+// «я знаю откуда ты»: IP посетителя видит только он сам, сайт его не сохраняет
+addEventListener('entered',()=>{
+  let ip='';
+  fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>ip=d.ip).catch(()=>{});
+  const show=()=>{
+    const box=document.createElement('div');box.id='ipbox';box.setAttribute('role','status');document.body.append(box);
+    const text='я знаю откуда ты\n'+(ip||'адрес скрыт… пока');let i=0;
+    const t=setInterval(()=>{box.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(t);setTimeout(()=>box.remove(),4000)}},110);
+    setTimeout(show,120000+Math.random()*60000);
+  };
+  setTimeout(show,40000);
+},{once:true});
+</script>
 </body>
 </html>
