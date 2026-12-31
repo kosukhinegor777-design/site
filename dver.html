@@ -13,6 +13,7 @@ button:disabled{opacity:.3} a{color:#888}
 <script>
 const g=document.getElementById('c').getContext('2d'),T=document.getElementById('t'),CH=document.getElementById('ch'),PAD=document.getElementById('pad'),keys=new Set();
 const imgs={};for(const n of ['pozhiratel','glaza']){imgs[n]=new Image();imgs[n].src=n+'.jpg'}
+for(const n of ['professor','sosed','babushka','uchenyi','drug']){imgs[n]=new Image();imgs[n].src='g_'+n+'.png'}
 const snd={knock:new Audio('udar.mp3'),die:new Audio('skrimer.mp3')};snd.die.volume=.6;snd.knock.volume=.35;
 const play=a=>{a.currentTime=0;const p=a.play();if(p)p.catch(()=>{})};
 // имя, реплика, ответ человека, цвет одежды, волосы, особенность
@@ -20,10 +21,11 @@ const POOL=[
  ['Максим','«Открой, это я. Холодно тут».','«Гулял в поле».','#223','#543',''],
  ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','#255','#111','ears'],
  ['Боец Котозайцев','«Отряд. Проверка дома».','«Зачищал спортзал».','#343','#232','helm'],
- ['Сосед','«У меня свет погас. Пустишь?»','«Чинил пробки».','#543','#777',''],
+ ['Сосед','«У меня свет погас. Пустишь?»','«Чинил пробки».','#543','#777','','sosed'],
  ['Почтальон','«Вам письмо. Ночное».','«Разносил письма».','#347','#321','cap'],
  ['Врач','«Я на вызов. Кому тут плохо?»','«На дежурстве».','#ddd','#432',''],
- ['Бабушка','«Внучек, я пирожки принесла».','«Пекла пирожки».','#636','#ccc',''],
+ ['Бабушка','«Внучек, я пирожки принесла».','«Пекла пирожки».','#636','#ccc','','babushka'],
+ ['Профессор','«Я забыл ключи. А формулу помню».','«Считал до утра».','#555','#ccc','','professor'],
  ['Электрик','«Проверка проводки».','«На подстанции».','#764','#111','cap']];
 const CHECKS=['Глаза','Зубы','Руки','Вопрос'];
 const TV=['ЭФИР КОТОЗАЙЦЕВ. Аномалии стучат по ночам и притворяются людьми. Смотрите на ГЛАЗА: белые точки в черноте. Считайте ЗУБЫ: у подделки их слишком много.',
@@ -42,7 +44,7 @@ function person(base,fakeChance){
 }
 function reset(){
  night=1;P={x:60,y:80,m:false};view=null;
- res=[{d:['Лучший друг','«Сегодня как-то тихо...»','«Играл в комп».','#a22','#543','']},{d:['Учёный','«Я записываю всё, что вижу».','«Изучал аномалии».','#ddd','#211','']}].map(r=>({...r,fake:false,signs:[],mon:0}));
+ res=[{d:['Лучший друг','«Сегодня как-то тихо...»','«Играл в комп».','#a22','#543','','drug']},{d:['Учёный','«Я записываю всё, что вижу».','«Изучал аномалии».','#ddd','#211','','uchenyi']}].map(r=>({...r,fake:false,signs:[],mon:0}));
  startNight();
 }
 function startNight(){
@@ -144,11 +146,23 @@ function face(p){
  else box(176,154,48,6,'#633');
  if(seen[2])for(const x of [62,284]){box(x,205,54,45,'#cbb');const n=has(2)?6:4,w=54/n;for(let i=0;i<n;i++)box(x+i*w,has(2)?155:178,w-3,has(2)?52:29,'#cbb');box(x<200?x+54:x-10,215,10,26,'#cbb')}
 }
+// крупный план при проверке: само фото не меняется
+function card(i,bad,x,y){
+ box(x,y,104,62,'#fff');box(x+2,y+2,100,58,'#cbb');
+ if(i===0)for(const e of [14,62]){box(x+e,y+20,28,18,bad?'#000':'#fff');box(x+e+11,y+26,6,6,bad?'#fff':'#000')}
+ if(i===1){box(x+10,y+14,84,34,'#311');const n=bad?16:6,w=80/n;for(let k=0;k<n;k++){box(x+12+k*w,y+16,w-1,bad?16:10,'#eee');if(bad)box(x+12+k*w,y+34,w-1,12,'#eee')}}
+ if(i===2){const n=bad?6:4,w=60/n;for(let k=0;k<n;k++)box(x+22+k*w,y+8,w-3,30,'#a99');box(x+22,y+34,60,22,'#a99')}
+}
+function photo(p){
+ const im=imgs[p.d[6]];box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');
+ if(im.complete&&im.naturalWidth){const k=Math.min(240/im.width,236/im.height);g.drawImage(im,200-im.width*k/2,260-im.height*k,im.width*k,im.height*k)}
+}
 function draw(){
  if(!view)house();
  else if(view.type==='face'){
-  face(view.p);
-  if(!view.inside){g.save();g.fillStyle='#000';g.beginPath();g.rect(0,0,400,260);g.arc(200,130,128,0,7,true);g.fill();g.strokeStyle='#777';g.lineWidth=6;g.beginPath();g.arc(200,130,128,0,7);g.stroke();g.restore()}
+  !view.p.mon&&view.p.d[6]?photo(view.p):face(view.p);
+  if(!view.inside){g.save();g.fillStyle='#000';g.beginPath();g.rect(0,0,400,260);g.moveTo(328,130);g.arc(200,130,128,0,7,true);g.fill();g.strokeStyle='#777';g.lineWidth=6;g.beginPath();g.arc(200,130,128,0,7);g.stroke();g.restore()}
+  if(!view.p.mon&&view.p.d[6])[0,1,2].filter(i=>seen[i]).forEach(i=>card(i,view.p.signs.includes(i),i===1?290:6,i===2?190:100));
   text(view.p.mon?'???':view.p.d[0],200,252,14);
  }else if(view.type==='tv'){
   box(0,0,400,260,'#111');box(20,14,360,232,'#999');box(30,24,340,212,'#000');
