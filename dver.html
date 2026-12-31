@@ -12,99 +12,95 @@ button:disabled{opacity:.3} a{color:#888}
 <p>стрелки или WASD — идти, E или пробел — действие<br><a href="index.html">← вернуться на сайт</a></p>
 <script>
 const g=document.getElementById('c').getContext('2d'),T=document.getElementById('t'),CH=document.getElementById('ch'),PAD=document.getElementById('pad'),keys=new Set();
-const imgs={};for(const n of ['pozhiratel','glaza']){imgs[n]=new Image();imgs[n].src=n+'.jpg'}
-for(const n of ['professor','sosed','babushka','uchenyi','drug']){imgs[n]=new Image();imgs[n].src='g_'+n+'.png'}
-const snd={knock:new Audio('udar.mp3'),die:new Audio('skrimer.mp3')};snd.die.volume=.6;snd.knock.volume=.35;
+const snd={knock:new Audio('udar.mp3'),die:new Audio('skrimer.mp3'),shot:new Audio('nozh.mp3')};snd.die.volume=.6;snd.knock.volume=.35;
 const play=a=>{a.currentTime=0;const p=a.play();if(p)p.catch(()=>{})};
-// имя, реплика, ответ человека, цвет одежды, волосы, особенность
+// имя, реплика, ответ настоящего, картинка, цвет на плане
 const POOL=[
- ['Максим','«Открой, это я. Холодно тут».','«Гулял в поле».','#223','#543',''],
- ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','#255','#111','ears'],
- ['Боец Котозайцев','«Отряд. Проверка дома».','«Зачищал спортзал».','#343','#232','helm'],
- ['Сосед','«У меня свет погас. Пустишь?»','«Чинил пробки».','#543','#777','','sosed'],
- ['Почтальон','«Вам письмо. Ночное».','«Разносил письма».','#347','#321','cap'],
- ['Врач','«Я на вызов. Кому тут плохо?»','«На дежурстве».','#ddd','#432',''],
- ['Бабушка','«Внучек, я пирожки принесла».','«Пекла пирожки».','#636','#ccc','','babushka'],
- ['Профессор','«Я забыл ключи. А формулу помню».','«Считал до утра».','#555','#ccc','','professor'],
- ['Электрик','«Проверка проводки».','«На подстанции».','#764','#111','cap']];
+ ['Профессор','«Я забыл ключи. А формулу помню».','«Считал до утра».','g_professor.png','#777'],
+ ['Сосед','«У меня свет погас. Пустишь?»','«Чинил пробки».','g_sosed.png','#335'],
+ ['Бабушка','«Внучек, я пирожки принесла».','«Пекла пирожки».','g_babushka.png','#24c'],
+ ['Учёный','«Я записываю всё, что вижу».','«Изучал аномалии».','g_uchenyi.png','#ddd'],
+ ['Электрик','«Проверка проводки».','«На подстанции».','g_elektrik.png','#25c'],
+ ['Строитель','«Соседи жаловались на стук».','«Вешал полку».','g_stroitel.png','#999'],
+ ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','qwils.jpg','#277'],
+ ['sklizkiy_gad','Кто-то тихо скребётся внизу.','Молча смотрит на тебя.','sklizkiy-gad.jpg','#888']];
+const imgs={};for(const n of [...POOL.map(p=>p[3]),'pozhiratel.jpg','glaza.jpg']){imgs[n]=new Image();imgs[n].src=n}
 const CHECKS=['Глаза','Зубы','Руки','Вопрос'];
-const TV=['ЭФИР КОТОЗАЙЦЕВ. Аномалии стучат по ночам и притворяются людьми. Смотрите на ГЛАЗА: белые точки в черноте. Считайте ЗУБЫ: у подделки их слишком много.',
- 'ЭФИР КОТОЗАЙЦЕВ. Новое: смотрите на РУКИ. Шесть пальцев — не человек. У подделки всегда ДВА признака из четырёх. Жильцов тоже можно проверить и выгнать.',
- 'ЭФИР КОТОЗАЙЦЕВ. Последняя ночь. ЗАДАЙТЕ ВОПРОС. Подделка путается. Если за дверью то, что и не похоже на человека, просто не открывайте.'];
-// проходимые участки дома
-const WALK=[[12,45,118,118],[142,45,253,118],[277,45,388,118],[56,110,86,160],[183,110,213,160],[318,110,348,160],[12,150,388,170],[70,160,100,200],[290,160,320,200],[12,190,190,240],[212,190,388,240]];
-const SLOTS=[[175,70],[225,70],[310,70],[355,70],[175,105],[355,105]];
+const TV=['ЭФИР КОТОЗАЙЦЕВ. Аномалии стучат по ночам и притворяются людьми. Проверяйте ГЛАЗА и ЗУБЫ. Не уверены — не открывайте.',
+ 'ЭФИР КОТОЗАЙЦЕВ. Смотрите на РУКИ: шесть пальцев не бывает у людей. У подделки ДВА признака из четырёх. Подделку можно ликвидировать.',
+ 'ЭФИР КОТОЗАЙЦЕВ. Последняя ночь. ЗАДАЙТЕ ВОПРОС. Помните: ошибётесь с выстрелом, и погибнет человек.'];
+// квартира 640x400: комнаты, коридор, двери
+const ROOMS=[['спальня',4,24,154,130],['жильцы',162,24,154,130],['жильцы',320,24,154,130],['жильцы',478,24,158,130],['коридор',4,166,632,62],['кухня',4,240,154,154],['гостиная',162,240,154,154],['ванная',320,240,154,154],['вход',478,240,158,154]];
+const WALK=[[12,40,150,144],[170,40,308,144],[328,40,466,144],[486,40,628,144],[12,174,628,218],[12,250,150,386],[170,250,308,386],[328,250,466,386],[486,250,628,386]];
+for(const x of [66,224,382,542])WALK.push([x,144,x+30,174],[x,218,x+30,250]);
+const SLOTS=[[210,70],[270,70],[368,70],[428,70],[526,70],[586,70],[210,120],[368,120]];
+const DOOR=[600,350],TVPOS=[240,275],BED=[55,70];
 const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
-let P,night,res,queue,guest,knockIn,view,seen,checks,tick=0,msg;
+let P,night,res,queue,guest,knockIn,view,seen,ammo,tick=0,cam={x:0,y:0};
 const say=m=>T.textContent=m;
 function choices(list){CH.replaceChildren(...list.map(([n,f,off])=>{const b=document.createElement('button');b.textContent=n;b.disabled=!!off;b.onclick=()=>{b.blur();f()};return b}));PAD.style.display=list.length?'none':''}
-function person(base,fakeChance){
- const fake=Math.random()<fakeChance,s=[0,1,2,3].sort(()=>Math.random()-.5);
- return{d:base,fake,signs:fake?s.slice(0,2):[],mon:fake&&Math.random()<.35?1+(Math.random()*3|0):0};
+function person(d,chance){
+ const fake=Math.random()<chance,s=[0,1,2,3].sort(()=>Math.random()-.5);
+ return{d,fake,signs:fake?s.slice(0,2):[],mon:fake&&Math.random()<.25?1+(Math.random()*2|0):0};
 }
 function reset(){
- night=1;P={x:60,y:80,m:false};view=null;
- res=[{d:['Лучший друг','«Сегодня как-то тихо...»','«Играл в комп».','#a22','#543','','drug']},{d:['Учёный','«Я записываю всё, что вижу».','«Изучал аномалии».','#ddd','#211','','uchenyi']}].map(r=>({...r,fake:false,signs:[],mon:0}));
- startNight();
+ night=1;P={x:80,y:100,m:false};view=null;
+ res=[POOL[3],POOL[0]].map(d=>({d,fake:false,signs:[],mon:0}));startNight();
 }
 function startNight(){
  const used=res.map(r=>r.d[0]);queue=POOL.filter(p=>!used.includes(p[0])).sort(()=>Math.random()-.5).slice(0,3);
- guest=null;knockIn=500;checks=3;view=null;choices([]);say(`Ночь ${night}. Посмотри телевизор на кухне, потом жди стука.`);
+ guest=null;knockIn=600;ammo=3;view=null;choices([]);say(`Ночь ${night}. Телевизор в гостиной. Жди стука у входа.`);
 }
-function close(){view=null;choices([])}
-const spot=()=>{
- const near=(x,y,r=30)=>Math.hypot(P.x-x,P.y-y)<r;
- if(near(345,230,40))return'door';
- if(near(50,205,40))return'tv';
- if(near(45,70,38))return'bed';
- return res.find((r,i)=>near(...SLOTS[i]));
-};
+const close=()=>{view=null;choices([])};
+const near=(p,r=36)=>Math.hypot(P.x-p[0],P.y-p[1])<r;
+const spot=()=>near(DOOR,44)?'door':near(TVPOS,44)?'tv':near(BED,44)?'bed':res.find((r,i)=>near(SLOTS[i],28));
 function act(){
  if(view)return;const s=spot();if(!s)return;
  for(const a of Object.values(snd))a.load();
- if(s==='tv'){view={type:'tv',n:0};say('');choices([['Выключить',()=>{close();say('Телевизор погас.')}]])}
- else if(s==='door'){
-  if(!guest)return say('В глазке пусто. Только темнота.');
-  seen={};look(guest,false);
- }else if(s==='bed'){
-  if(queue.length||guest)return say('Рано спать. Ещё будут стучать.');
-  morning();
- }else{if(checks<=0)return say('Жильцы устали от проверок. До следующей ночи.');seen={};look(s,true)}
+ if(s==='tv'){view={type:'tv',n:0};say('');choices([['Выключить',close]])}
+ else if(s==='door'){if(!guest)return say('В глазке пусто.');seen={};look(guest,false)}
+ else if(s==='bed'){if(queue.length||guest)return say('Рано спать. Ещё будут стучать.');morning()}
+ else{seen={};look(s,true)}
 }
-function look(p,inside){
- view={type:'face',p,inside};say(p.mon?'...':p.d[0]+': '+p.d[1]);menu(2);
-}
+function look(p,inside){view={type:'face',p,inside,zoom:-1};say(p.mon?'...':p.d[0]+': '+p.d[1]);menu(2)}
 function menu(left){
  const {p,inside}=view;
  choices([...CHECKS.map((n,i)=>[n,()=>{
-   seen[i]=true;const bad=p.signs.includes(i);
-   say(p.mon?'Оно молчит и смотрит.':i==3?(bad?'«Я всегда был здесь. За твоей спиной».':p.d[2]):n+': '+(bad?'что-то не так...':'всё обычное.'));
+   seen[i]=true;const bad=p.signs.includes(i);view.zoom=i<3&&!p.mon?i:-1;
+   say(p.mon?'Оно молчит и смотрит.':i==3?(bad?'«Я всегда был здесь. За твоей спиной».':p.d[2]):n+': '+(bad?'ЭТО НЕ НОРМАЛЬНО':'всё обычное.'));
    menu(left-1);
   },!left||seen[i]]),
-  inside?['Выгнать',()=>{res.splice(res.indexOf(p),1);checks--;close();say(p.fake?'Это была подделка! Дом стал безопаснее.':'Это был настоящий человек. Он ушёл в ночь...')}]:['ВПУСТИТЬ',()=>decide(true)],
-  inside?['Оставить',()=>{checks--;close();say('Ты оставил всё как есть.')}]:['НЕ ОТКРЫВАТЬ',()=>decide(false)]]);
+  ...(view.zoom>=0?[['Отойти',()=>{view.zoom=-1;menu(left)}]]:[]),
+  ...(inside?[['Оставить',close]]:[['ВПУСТИТЬ',()=>decide(true)],['НЕ ОТКРЫВАТЬ',()=>decide(false)]]),
+  ['ЛИКВИДИРОВАТЬ ('+ammo+')',()=>kill(p,inside),!ammo]]);
+}
+function after(){if(!res.some(r=>!r.fake)){view={type:'card',text:'ЛЮДЕЙ НЕ ОСТАЛОСЬ'};choices([['Начать заново',reset]])}}
+function kill(p,inside){
+ ammo--;play(snd.shot);
+ if(inside)res.splice(res.indexOf(p),1);else{guest=null;knockIn=360}
+ view={type:'shot',p,t:0};choices([['Дальше',()=>{close();after()}]]);
+ say(p.fake?'Выстрел. Это была аномалия. Ты всё сделал правильно.':'Выстрел. Это был настоящий человек...');
 }
 function decide(open){
  const p=guest;guest=null;knockIn=360;
  if(open&&p.mon){view={type:'scare'};choices([]);PAD.style.display='none';play(snd.die);say('');
   setTimeout(()=>{choices([['Начать заново',reset]]);say('Ты открыл дверь тому, что даже не притворялось.')},3000);return}
  close();
- if(open){if(res.length<6){res.push(p);say(p.d[0]+' заходит и идёт в комнату.')}else say('Мест нет. '+p.d[0]+' уходит.')}
- else say(p.fake?'За дверью долго смеются, потом тишина.':'Шаги уходят в темноту. Кажется, это был человек...');
+ if(open){if(res.length<SLOTS.length){res.push(p);say(p.d[0]+' заходит и идёт в комнату.')}else say('Мест нет.')}
+ else say(p.fake?'За дверью долго смеются, потом тишина.':'Шаги уходят в темноту...');
 }
 function morning(){
  const fakes=res.filter(r=>r.fake).length,humans=res.filter(r=>!r.fake);
  let lost=null;if(fakes&&humans.length){lost=humans[Math.random()*humans.length|0];res.splice(res.indexOf(lost),1)}
- const report=lost?`Утро. Пропал жилец: ${lost.d[0]}. Среди вас кто-то чужой.`:'Утро. Все на месте.';
- view={type:'card',text:''};say(report);
- const left=res.filter(r=>!r.fake).length;
- if(!left){view.text='ДОМ ОПУСТЕЛ';return choices([['Начать заново',reset]])}
+ say(lost?`Утро. Пропал жилец: ${lost.d[0]}. Среди вас кто-то чужой.`:'Утро. Все на месте.');
+ view={type:'card',text:'УТРО'};
+ if(!res.some(r=>!r.fake)){view.text='ДОМ ОПУСТЕЛ';return choices([['Начать заново',reset]])}
  if(night==3){view.text=fakes?'ТЫ ВЫЖИЛ. НО ОДИН ЛИ?':'КОТОЗАЙЦЫ: ХОРОШАЯ РАБОТА';return choices([['Играть заново',reset]])}
- view.text='УТРО';choices([['Следующая ночь',()=>{night++;startNight()}]]);
+ choices([['Следующая ночь',()=>{night++;startNight()}]]);
 }
 function update(){
- tick++;if(view){if(view.type==='tv')view.n+=.7;return}
- const dx=(keys.has('r')-keys.has('l'))*2,dy=(keys.has('d')-keys.has('u'))*2,x=P.x,y=P.y;
+ tick++;if(view){if(view.type==='tv')view.n+=.7;if(view.type==='shot')view.t++;return}
+ const dx=(keys.has('r')-keys.has('l'))*2.5,dy=(keys.has('d')-keys.has('u'))*2.5,x=P.x,y=P.y;
  if(free(P.x+dx,P.y))P.x+=dx;if(free(P.x,P.y+dy))P.y+=dy;P.m=x!=P.x||y!=P.y;
  if(!guest&&queue.length&&--knockIn<=0){guest=person(queue.pop(),.5);play(snd.knock);say('Тук. Тук. Тук. Кто-то у входной двери.')}
 }
@@ -115,64 +111,68 @@ function man(o,shirt){
  box(a-6,b-16,12,4,'#444');box(a-6,b-12,12,8,'#ddd');box(a-4,b-10,2,2,'#000');box(a+2,b-10,2,2,'#000');
  box(a-8,b-4,16,11,shirt);box(a-11,b-3+l-r,3,9,shirt);box(a+8,b-3+r-l,3,9,shirt);box(a-6,b+7,5,8-l,'#777');box(a+1,b+7,5,8-r,'#777');
 }
+function floor(x,y,w,h){for(let a=0;a<w;a+=14)for(let b=0;b<h;b+=14)box(x+a,y+b,Math.min(14,w-a),Math.min(14,h-b),(a+b)/14%2?'#191919':'#2b2b2b')}
 function house(){
- box(0,0,400,260,'#000');
- for(const [x,y,w,h] of [[4,30,126,100],[134,30,127,100],[266,30,130,100],[4,142,392,40],[4,188,196,66],[204,188,192,66],[50,126,42,20],[177,126,42,20],[312,126,42,20],[64,178,42,14],[284,178,42,14]])
-  for(let a=0;a<w;a+=14)for(let b=0;b<h;b+=14)box(x+a,y+b,Math.min(14,w-a),Math.min(14,h-b),(a+b)/14%2?'#191919':'#2b2b2b');
- box(18,40,34,48,'#888');box(21,43,28,11,'#eee'); // кровать
- box(150,40,30,20,'#666');box(350,40,34,20,'#666');
- box(22,196,40,26,'#888');box(26,199,32,19,view?'#fff':tick%20<10?'#ddd':'#999'); // телевизор
- box(120,215,50,24,'#999'); // стол
- box(340,192,36,58,'#bbb');box(344,196,28,50,'#333');box(356,212,4,4,guest&&tick%30<15?'#f22':'#fff');
- text('спальня',65,27,11);text('жильцы',197,27,11);text('жильцы',330,27,11);text('кухня',100,184,10);text('вход',260,184,10);
- res.forEach((r,i)=>man({x:SLOTS[i][0],y:SLOTS[i][1]},r.d[3]));
+ cam.x=Math.max(0,Math.min(240,P.x-200));cam.y=Math.max(0,Math.min(140,P.y-130));
+ box(0,0,400,260,'#000');g.save();g.translate(-Math.round(cam.x),-Math.round(cam.y));
+ for(const [n,x,y,w,h] of ROOMS){floor(x,y,w,h);text(n,x+w/2,y+12,10,'#999')}
+ for(const x of [60,218,376,536]){floor(x,154,42,12);floor(x,228,42,12)}
+ box(24,45,36,52,'#888');box(27,48,30,12,'#eee');                       // кровать
+ box(216,252,48,30,'#888');box(220,255,40,22,tick%20<10?'#eee':'#bbb');box(206,340,70,30,'#555'); // телевизор и диван
+ box(14,340,70,30,'#999');box(110,256,34,50,'#ccc');                    // стол и холодильник
+ box(340,340,60,36,'#ddd');box(430,256,30,24,'#ccc');                   // ванна
+ box(606,310,28,66,'#bbb');box(610,314,20,58,'#333');box(612,344,5,5,guest&&tick%30<15?'#f22':'#fff');
+ res.forEach((r,i)=>man({x:SLOTS[i][0],y:SLOTS[i][1]},r.d[4]));
  man(P,'#eee');
  const s=spot();if(s)text(s==='tv'?'телек':s==='door'?'глазок':s==='bed'?'спать':s.d[0],P.x,P.y-22,10);
- if(guest)text('СТУЧАТ!',358,188,11,'#f44');
- text(`Ночь ${night}/3  людей и гостей в доме: ${res.length}`,200,14,12);
+ g.restore();
+ if(guest)text('СТУЧАТ У ВХОДА!',200,250,12,'#f44');
+ text(`Ночь ${night}/3   жильцов: ${res.length}   патронов: ${ammo}`,200,14,12);
 }
-function face(p){
- const [,,,shirt,hair,extra]=p.d,has=i=>seen[i]&&p.signs.includes(i);
+function pic(n,maxW,maxH,cx,bottom){
+ const im=imgs[n];if(!im.complete||!im.naturalWidth)return null;
+ const k=Math.min(maxW/im.width,maxH/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,cx-w/2,bottom-h,w,h);return{x:cx-w/2,y:bottom-h,w,h};
+}
+// крупный нарисованный кадр при проверке
+function closeup(i,bad){
+ box(0,0,400,260,'#000');box(40,20,320,220,'#cbb');
+ if(i===0)for(const x of [70,230]){box(x,100,100,50,bad?'#000':'#fff');if(bad){box(x+30,120,10,10,'#fff');box(x+66,120,10,10,'#fff')}else{box(x+36,108,28,34,'#553');box(x+44,116,12,18,'#000')}box(x,82,100,8,'#543')}
+ if(i===1){box(80,80,240,110,'#311');const n=bad?20:8,w=228/n;for(let k=0;k<n;k++){const l=bad?36+(k*13)%26:26;box(86+k*w,82,w-2,l,'#eee');box(86+k*w,188-l,w-2,l,'#eee')}}
+ if(i===2){const n=bad?7:4,w=180/n;for(let k=0;k<n;k++)box(110+k*w,bad?26:60,w-6,bad?150:110,'#a98');box(110,160,180,80,'#a98');box(72,170,40,30,'#a98')}
+}
+// нарисованные персонажи (не фото людей) меняются прямо на картинке
+const DRAWN={'qwils.jpg':{eyes:[[.40,.21],[.47,.21]],mouth:[.44,.245]},'sklizkiy-gad.jpg':{eyes:[[.54,.38],[.70,.34]],mouth:[.67,.50]}};
+function face(v){
+ const p=v.p;
+ if(p.mon){box(0,0,400,260,'#000');pic(p.mon===1?'pozhiratel.jpg':'glaza.jpg',400,260,200,260);return}
+ const n=p.d[3],m=DRAWN[n];
+ if(v.zoom>=0&&!m)return closeup(v.zoom,p.signs.includes(v.zoom));
  box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');
- if(p.mon===1){box(150,180,100,80,'#444');for(let a=0;a<8;a++)for(let b=0;b<9;b++){const v=Math.random()*230|0;box(136+a*16,40+b*16,16,16,`rgb(${v},${v},${v})`)}return}
- if(p.mon){const im=imgs[p.mon===2?'pozhiratel':'glaza'];box(0,0,400,260,'#000');if(im.complete&&im.naturalWidth){const k=Math.min(400/im.width,260/im.height);g.drawImage(im,200-im.width*k/2,130-im.height*k/2,im.width*k,im.height*k)}return}
- box(110,196,180,70,shirt);box(176,176,48,24,'#cbb');box(140,50,120,134,'#cbb');box(132,34,136,34,hair);box(132,60,14,60,hair);box(254,60,14,60,hair);
- if(extra==='ears'){box(140,0,24,40,hair);box(236,0,24,40,hair)}
- if(extra==='helm'){box(128,28,144,36,'#232');box(136,8,22,22,'#232');box(242,8,22,22,'#232')}
- if(extra==='cap'){box(130,30,140,26,shirt);box(120,52,160,8,'#111')}
- for(const x of [160,216]){box(x,96,24,14,has(0)?'#000':'#fff');box(x+9,100,6,6,has(0)?'#fff':'#000')}
- box(195,112,10,26,'#a99');
- if(seen[1]){box(166,146,68,26,'#311');for(let i=0;i<(has(1)?14:6);i++){const w=has(1)?5:11;box(167+i*w,146,w-1,has(1)?13:9,'#eee');if(has(1))box(167+i*w,161,w-1,11,'#eee')}}
- else box(176,154,48,6,'#633');
- if(seen[2])for(const x of [62,284]){box(x,205,54,45,'#cbb');const n=has(2)?6:4,w=54/n;for(let i=0;i<n;i++)box(x+i*w,has(2)?155:178,w-3,has(2)?52:29,'#cbb');box(x<200?x+54:x-10,215,10,26,'#cbb')}
-}
-// крупный план при проверке: само фото не меняется
-function card(i,bad,x,y){
- box(x,y,104,62,'#fff');box(x+2,y+2,100,58,'#cbb');
- if(i===0)for(const e of [14,62]){box(x+e,y+20,28,18,bad?'#000':'#fff');box(x+e+11,y+26,6,6,bad?'#fff':'#000')}
- if(i===1){box(x+10,y+14,84,34,'#311');const n=bad?16:6,w=80/n;for(let k=0;k<n;k++){box(x+12+k*w,y+16,w-1,bad?16:10,'#eee');if(bad)box(x+12+k*w,y+34,w-1,12,'#eee')}}
- if(i===2){const n=bad?6:4,w=60/n;for(let k=0;k<n;k++)box(x+22+k*w,y+8,w-3,30,'#a99');box(x+22,y+34,60,22,'#a99')}
-}
-function photo(p){
- const im=imgs[p.d[6]];box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');
- if(im.complete&&im.naturalWidth){const k=Math.min(240/im.width,236/im.height);g.drawImage(im,200-im.width*k/2,260-im.height*k,im.width*k,im.height*k)}
+ const r=pic(n,250,236,200,260);
+ if(!r||!m)return;
+ if(seen[0]&&p.signs.includes(0))for(const [x,y] of m.eyes){box(r.x+x*r.w-4,r.y+y*r.h-4,8,8,'#f22')}
+ if(seen[1]&&p.signs.includes(1))for(let k=0;k<7;k++)box(r.x+m.mouth[0]*r.w-18+k*5,r.y+m.mouth[1]*r.h,4,9,'#fff');
+ if(seen[2]&&p.signs.includes(2))for(const x of [r.x-14,r.x+r.w-30])for(let k=0;k<6;k++)box(x+k*7,170,5,50,'#a99');
 }
 function draw(){
  if(!view)house();
  else if(view.type==='face'){
-  !view.p.mon&&view.p.d[6]?photo(view.p):face(view.p);
-  if(!view.inside){g.save();g.fillStyle='#000';g.beginPath();g.rect(0,0,400,260);g.moveTo(328,130);g.arc(200,130,128,0,7,true);g.fill();g.strokeStyle='#777';g.lineWidth=6;g.beginPath();g.arc(200,130,128,0,7);g.stroke();g.restore()}
-  if(!view.p.mon&&view.p.d[6])[0,1,2].filter(i=>seen[i]).forEach(i=>card(i,view.p.signs.includes(i),i===1?290:6,i===2?190:100));
+  face(view);
+  if(!view.inside&&!(view.zoom>=0)){g.save();g.fillStyle='#000';g.beginPath();g.rect(0,0,400,260);g.moveTo(328,130);g.arc(200,130,128,0,7,true);g.fill();g.strokeStyle='#777';g.lineWidth=6;g.beginPath();g.arc(200,130,128,0,7);g.stroke();g.restore()}
   text(view.p.mon?'???':view.p.d[0],200,252,14);
  }else if(view.type==='tv'){
   box(0,0,400,260,'#111');box(20,14,360,232,'#999');box(30,24,340,212,'#000');
   box(170,70,60,44,'#343');box(174,54,14,18,'#343');box(212,54,14,18,'#343');box(182,92,36,20,'#222');box(184,82,8,6,'#fff');box(208,82,8,6,'#fff');box(160,114,80,34,'#454');
   text('● ПРЯМОЙ ЭФИР',96,44,12,'#f33');
   let line='',y=168;for(const w of TV[night-1].slice(0,view.n|0).split(' ')){if((line+w).length>40){text(line,200,y,13);y+=15;line=''}line+=w+' '}text(line,200,y,13);
+ }else if(view.type==='shot'){
+  box(0,0,400,260,view.t<6?'#fff':'#000');
+  if(view.t>30&&view.p.fake)pic('pozhiratel.jpg',400,220,200,230);
+  if(view.t>30)text(view.p.fake?'АНОМАЛИЯ УНИЧТОЖЕНА':'ЭТО БЫЛ ЧЕЛОВЕК',200,250,16,view.p.fake?'#fff':'#f44');
  }else if(view.type==='scare'){
-  box(0,0,400,260,'#000');const im=imgs.pozhiratel,h=260*(1+(tick%14)/20),w=h*.78;if(im.complete&&im.naturalWidth)g.drawImage(im,200-w/2,130-h/2,w,h);
+  box(0,0,400,260,'#000');pic('pozhiratel.jpg',400,260+(tick%14)*4,200,260+(tick%14)*2);
  }else{box(0,0,400,260,'#000');text(view.text,200,135,18)}
- for(let b=0;b<260;b+=3)box(0,b,400,1,'rgba(0,0,0,.3)');
+ for(let b=0;b<260;b+=3)box(0,b,400,1,'rgba(0,0,0,.25)');
 }
 const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
 addEventListener('keydown',e=>{if(K[e.code]){e.preventDefault();keys.add(K[e.code])}if((e.code=='KeyE'||e.code=='Space')&&!e.repeat){e.preventDefault();act()}});
