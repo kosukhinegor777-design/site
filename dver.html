@@ -25,10 +25,16 @@ const POOL=[
  ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','qwils.jpg','#277'],
  ['sklizkiy_gad','Кто-то тихо скребётся внизу.','Молча смотрит на тебя.','sklizkiy-gad.jpg','#888']];
 const imgs={};for(const n of [...POOL.map(p=>p[3]),'pozhiratel.jpg','glaza.jpg','oboi.jpg']){imgs[n]=new Image();imgs[n].src=n}
-const CHECKS=['Глаза','Зубы','Руки','Вопрос'];
-const TV=['ЭФИР КОТОЗАЙЦЕВ. У человека в зрачке ОДИН блик. У подделки ДВА. Красные прожилки это просто усталость.',
- 'ЭФИР КОТОЗАЙЦЕВ. Считайте. Зубов сверху ВОСЕМЬ, пальцев ПЯТЬ. Щербинка и пластырь это нормально. Лишнее — нет.',
- 'ЭФИР КОТОЗАЙЦЕВ. Подделка повторяет последнее слово. Человек может запинаться в начале. У подделки два признака из четырёх.'];
+const CHECKS=['Глаза','Зубы','Руки','Вопрос','Уши','Тень','Градусник','Зеркало'];
+// на ночь N открыто N+1 проверок
+const open_=()=>Math.min(night+1,CHECKS.length),tries=()=>night<3?2:night<6?3:4;
+const RULES=['ГЛАЗА: у человека один блик, у подделки два. ЗУБЫ: сверху восемь, не больше.',
+ 'РУКИ: четыре пальца и большой. Пластырь это нормально.',
+ 'ВОПРОС: подделка повторяет последнее слово.',
+ 'УШИ: у подделки на одном ухе нет завитка. Серьга это нормально.',
+ 'ТЕНЬ: подделке тень подражает не той рукой. Длинная тень это нормально.',
+ 'ГРАДУСНИК: ниже 35,5 — не человек. Жар это простуда.',
+ 'ЗЕРКАЛО: родинка должна отразиться на другой стороне стекла. Если нет — подделка.'];
 // квартира 640x400: комнаты, коридор, двери
 const ROOMS=[['спальня',4,24,154,130],['жильцы',162,24,154,130],['жильцы',320,24,154,130],['жильцы',478,24,158,130],['коридор',4,166,632,62],['кухня',4,240,154,154],['гостиная',162,240,154,154],['ванная',320,240,154,154],['вход',478,240,158,154]];
 const WALK=[[12,40,150,144],[170,40,308,144],[328,40,466,144],[486,40,628,144],[12,174,628,218],[12,250,150,386],[170,250,308,386],[328,250,466,386],[486,250,628,386]];
@@ -38,22 +44,24 @@ const DOOR=[600,350],TVPOS=[240,275],BED=[55,70];
 const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
 let bodies=[],P,night,res,queue,guest,knockIn,view,seen,ammo,tick=0,cam={x:0,y:0};
 const say=m=>T.textContent=m;
-function choices(list){CH.replaceChildren(...list.map(([n,f,off])=>{const b=document.createElement('button');b.textContent=n;b.disabled=!!off;b.onclick=()=>{b.blur();f()};return b}));PAD.style.display=list.length?'none':''}
+function choices(list){if(list.length)keys.clear();CH.replaceChildren(...list.map(([n,f,off])=>{const b=document.createElement('button');b.textContent=n;b.disabled=!!off;b.onclick=()=>{b.blur();f()};return b}));PAD.style.display=list.length?'none':''}
 let bag=[];
 const form=()=>{if(!bag.length)bag=[0,1,2,3,4,5].sort(()=>Math.random()-.5);return bag.pop()};
+let killed=new Set();
 function person(d,chance){
- const fake=Math.random()<chance,s=[0,1,2,3].sort(()=>Math.random()-.5);
+ const fake=killed.has(d[0])||Math.random()<chance,s=[...Array(open_()).keys()].sort(()=>Math.random()-.5);
  return{d,fake,signs:fake?s.slice(0,2):[],mon:fake&&Math.random()<.15,form:form(),
   // безобидные странности людей, чтобы сбивать с толку
-  odd:[0,1,2,3].map(()=>Math.random()<.35)};
+  odd:CHECKS.map(()=>Math.random()<.35),seen:{},used:0,temp:Math.random()};
 }
 function reset(){
- night=1;bodies=[];P={x:80,y:100,m:false};view=null;
- res=[POOL[3],POOL[0]].map((d,slot)=>({slot,d,fake:false,signs:[],mon:false,form:0,odd:[]}));startNight();
+ night=1;bodies=[];killed=new Set();P={x:80,y:100,m:false};view=null;
+ res=[POOL[3],POOL[0]].map((d,slot)=>({slot,d,fake:false,signs:[],mon:false,form:0,odd:[],seen:{},used:0,temp:.5}));startNight();
 }
 function startNight(){
- const used=res.map(r=>r.d[0]);queue=POOL.filter(p=>!used.includes(p[0])).sort(()=>Math.random()-.5).slice(0,3);
- guest=null;knockIn=600;ammo=3;view=null;choices([]);say(`Ночь ${night}. Телевизор в гостиной. Жди стука у входа.`);
+ const used=res.map(r=>r.d[0]);queue=POOL.filter(p=>!used.includes(p[0])).sort(()=>Math.random()-.5).slice(0,night<5?3:4);
+ for(const r of res){r.seen={};r.used=0}
+ guest=null;knockIn=600;ammo=3;view=null;choices([]);say(`Ночь ${night}/7. Посмотри эфир: сегодня новое правило.`);
 }
 const close=()=>{view=null;choices([])};
 const near=(p,r=36)=>Math.hypot(P.x-p[0],P.y-p[1])<r;
@@ -62,25 +70,27 @@ function act(){
  if(view)return;const s=spot();if(!s)return;
  for(const a of Object.values(snd))a.load();
  if(s==='tv'){view={type:'tv',n:0};say('');choices([['Выключить',close]])}
- else if(s==='door'){if(!guest)return say('В глазке пусто.');seen={};look(guest,false)}
+ else if(s==='door'){if(!guest)return say('В глазке пусто.');look(guest,false)}
  else if(s==='bed'){if(queue.length||guest)return say('Рано спать. Ещё будут стучать.');morning()}
- else{seen={};look(s,true)}
+ else look(s,true)
 }
-function look(p,inside){view={type:'face',p,inside,zoom:-1};say(p.mon?'...':p.d[0]+': '+p.d[1]);menu(2)}
-function menu(left){
- const {p,inside}=view;
- choices([...CHECKS.map((n,i)=>[n,()=>{
-   seen[i]=true;const bad=p.signs.includes(i);view.zoom=i<3&&!p.mon?i:-1;
-   say(p.mon?'Оно молчит и смотрит.':i==3?(bad?p.d[2].replace(/(\S+)».$/,'$1... $1».'):p.odd[3]?'«Э-э... '+p.d[2].slice(1):p.d[2]):n+': смотри внимательно.');
-   menu(left-1);
-  },!left||seen[i]]),
-  ...(view.zoom>=0?[['Отойти',()=>{view.zoom=-1;menu(left)}]]:[]),
+function look(p,inside){seen=p.seen;view={type:'face',p,inside,zoom:-1};say(p.mon?'...':p.d[0]+': '+p.d[1]);menu()}
+function menu(){
+ const {p,inside}=view,left=tries()-p.used;
+ choices([...CHECKS.slice(0,open_()).map((n,i)=>[n,()=>{
+   if(!seen[i]){seen[i]=true;p.used++}
+   const bad=p.signs.includes(i);view.zoom=i!==3&&!p.mon?i:-1;
+   say(p.mon?'Оно молчит и смотрит.':i===3?(bad?p.d[2].replace(/(\S+)».$/,'$1... $1».'):p.odd[3]?'«Э-э... '+p.d[2].slice(1):p.d[2]):n+': смотри внимательно.');
+   menu();
+  },left<=0&&!seen[i]]),
+  ...(view.zoom>=0?[['Отойти',()=>{view.zoom=-1;menu()}]]:[]),
+  ['Памятка',()=>{view.zoom=-1;say(RULES.slice(0,open_()-1).join(' '));menu()}],
   ...(inside?[['Оставить',close]]:[['ВПУСТИТЬ',()=>decide(true)],['НЕ ОТКРЫВАТЬ',()=>decide(false)]]),
   ['ЛИКВИДИРОВАТЬ ('+ammo+')',()=>kill(p,inside),!ammo]]);
 }
 function after(){if(!res.some(r=>!r.fake)){view={type:'card',text:'ЛЮДЕЙ НЕ ОСТАЛОСЬ'};choices([['Начать заново',reset]])}}
 function kill(p,inside){
- ammo--;play(snd.shot);
+ ammo--;play(snd.shot);killed.add(p.d[0]);
  if(inside){res.splice(res.indexOf(p),1);bodies.push({slot:p.slot,shirt:p.d[4],fake:p.fake})}else{guest=null;knockIn=360}
  view={type:'shot',p,t:0};choices([['Дальше',()=>{close();after()}]]);
  say(p.fake?'Выстрел. Это была аномалия. Ты всё сделал правильно.':'Выстрел. Это был настоящий человек...');
@@ -90,7 +100,7 @@ function decide(open){
  if(open&&p.mon){view={type:'scare',p};choices([]);PAD.style.display='none';play(snd.die);say('');
   setTimeout(()=>{choices([['Начать заново',reset]]);say('Ты открыл дверь тому, что даже не притворялось.')},3000);return}
  close();
- if(open){const slot=SLOTS.findIndex((_,k)=>!res.some(r=>r.slot===k)&&!bodies.some(b=>b.slot===k));if(slot>=0){p.slot=slot;res.push(p);say(p.d[0]+' заходит и идёт в комнату.')}else say('Мест нет.')}
+ if(open){if(res.length<SLOTS.length&&res.length+bodies.length>=SLOTS.length)bodies.shift();const slot=SLOTS.findIndex((_,k)=>!res.some(r=>r.slot===k)&&!bodies.some(b=>b.slot===k));if(slot>=0){p.slot=slot;res.push(p);say(p.d[0]+' заходит и идёт в комнату.')}else say('Мест нет.')}
  else say(p.fake?'За дверью долго смеются, потом тишина.':'Шаги уходят в темноту...');
 }
 function morning(){
@@ -99,7 +109,7 @@ function morning(){
  say(lost?`Утро. Пропал жилец: ${lost.d[0]}. Среди вас кто-то чужой.`:'Утро. Все на месте.');
  view={type:'card',text:'УТРО'};
  if(!res.some(r=>!r.fake)){view.text='ДОМ ОПУСТЕЛ';return choices([['Начать заново',reset]])}
- if(night==3){view.text=fakes?'ТЫ ВЫЖИЛ. НО ОДИН ЛИ?':'КОТОЗАЙЦЫ: ХОРОШАЯ РАБОТА';return choices([['Играть заново',reset]])}
+ if(night==7){view.text=fakes?'ТЫ ВЫЖИЛ. НО ОДИН ЛИ?':'КОТОЗАЙЦЫ: ХОРОШАЯ РАБОТА';return choices([['Играть заново',reset]])}
  choices([['Следующая ночь',()=>{night++;startNight()}]]);
 }
 function update(){
@@ -146,13 +156,17 @@ function pic(n,maxW,maxH,cx,bottom){
  const k=Math.min(maxW/im.width,maxH/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,cx-w/2,bottom-h,w,h);return{x:cx-w/2,y:bottom-h,w,h};
 }
 // крупный план: отличия мелкие, их надо разглядеть и посчитать
-function closeup(i,bad,odd){
+function closeup(i,bad,odd,temp){
  box(0,0,400,260,'#000');box(40,20,320,220,'#cbb');
  if(i===0)for(const x of [70,230]){box(x,100,100,50,'#eee');if(odd)for(let k=0;k<4;k++){box(x+4+k*5,112+k*7,16,1,'#b33');box(x+78-k*4,116+k*6,18,1,'#b33')}
   box(x+34,104,32,42,'#653');box(x+42,113,16,24,'#000');box(x+45,117,4,4,'#fff');if(bad)box(x+52,129,3,3,'#fff');box(x,92,100,8,'#543')}
  if(i===1){box(80,80,240,110,'#311');for(let row=0;row<2;row++){const n=bad&&!row?9:8,w=228/n;for(let k=0;k<n;k++)if(!(odd&&row&&k===2))box(86+k*w,row?158:82,w-3,30,'#eee')}}
  if(i===2){const n=bad?5:4,w=150/n;for(let k=0;k<n;k++){const top=56+Math.abs(k-(n-1)/2)*11;box(125+k*w,top,w-5,170-top,'#a98');box(128+k*w,top+4,w-11,10,'#dcc')}
   box(125,160,148,80,'#a98');box(86,150,42,24,'#a98');box(90,154,12,14,'#dcc');if(odd)box(125+w,92,w-5,12,'#edc')}
+ if(i===4)for(const [x,no] of [[90,false],[230,bad]]){box(x,60,80,140,'#a87');box(x+10,70,60,120,'#dba');if(!no){box(x+24,88,36,6,'#865');box(x+54,88,6,62,'#865');box(x+30,144,30,6,'#865');box(x+30,116,6,28,'#865')}if(odd&&x===90)box(x+34,192,10,14,'#ee4')}
+ if(i===5){box(40,20,320,220,'#999');const who=(x,c,side,k)=>{box(x,70,40,40,c);box(x-10,112,60,70*k,c);box(side?x+50:x-30,60,20,66,c)};who(100,'#543',false,1);who(250,'#111',bad,odd?1.6:1)}
+ if(i===6){box(176,40,48,180,'#eee');const v=bad?35+temp*.3:odd?37.6+temp*.4:35.8+temp;box(194,60,12,150,'#999');const hh=(v-34)*35;box(194,210-hh,12,hh,'#c22');text(v.toFixed(1).replace('.',','),290,140,28,'#000')}
+ if(i===7){box(198,20,4,220,'#555');text('ГОСТЬ',120,44,13,'#000');text('В ЗЕРКАЛЕ',280,44,13,'#000');for(const x of [70,230]){box(x,60,100,130,'#dba');box(x+20,100,14,10,'#222');box(x+66,100,14,10,'#222');box(x+35,155,30,6,'#633')}box(84,135,8,8,'#321');box(bad?244:308,135,8,8,'#321')}
 }
 // истинный облик: аномалии с сайта, нарисованные заново
 const FORMS=['ПОЖИРАТЕЛЬ','ГЛАЗА В ТЕМНОТЕ','РАЗМЫТЫЙ','РАБОЧИЙ СТОЛ','КЛУБОК КАБЕЛЕЙ','КВАДРАТНОЕ ЛИЦО'];
@@ -166,18 +180,11 @@ function monster(f){
  else if(f===4){for(let k=0;k<150;k++){const a=k*2.4+tick/40,r=(k%25)*4;box(200+Math.cos(a)*r,130+Math.sin(a*1.3)*r,14,14,k%3?'#555':'#999')}box(182,116,10,10,'#f22');box(214,116,10,10,'#f22')}
  else{box(140,170,120,90,'#333');noise(136,30,8,9,16,false)}
 }
-// нарисованные персонажи (не фото людей) меняются прямо на картинке
-const DRAWN={'qwils.jpg':{eyes:[[.40,.21],[.47,.21]],mouth:[.44,.245]},'sklizkiy-gad.jpg':{eyes:[[.54,.38],[.70,.34]],mouth:[.67,.50]}};
 function face(v){
  const p=v.p;
  if(p.mon){monster(p.form);return}
- const n=p.d[3],m=DRAWN[n];
- if(v.zoom>=0&&(!m||v.zoom===2))return closeup(v.zoom,p.signs.includes(v.zoom),p.odd[v.zoom]);
- box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');
- const r=pic(n,250,236,200,260);
- if(!r||!m)return;
- if(seen[0]&&p.signs.includes(0))for(const [x,y] of m.eyes)box(r.x+x*r.w-2,r.y+y*r.h-2,3,3,'#f22');
- if(seen[1]&&p.signs.includes(1))for(const k of [-7,4])box(r.x+m.mouth[0]*r.w+k,r.y+m.mouth[1]*r.h,3,6,'#fff');
+ if(v.zoom>=0)return closeup(v.zoom,p.signs.includes(v.zoom),p.odd[v.zoom],p.temp);
+ box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');pic(p.d[3],250,236,200,260);
 }
 function draw(){
  if(!view)house();
@@ -187,9 +194,10 @@ function draw(){
   text(view.p.mon?'???':view.p.d[0],200,252,14);
  }else if(view.type==='tv'){
   box(0,0,400,260,'#111');box(20,14,360,232,'#999');box(30,24,340,212,'#000');
-  box(170,70,60,44,'#343');box(174,54,14,18,'#343');box(212,54,14,18,'#343');box(182,92,36,20,'#222');box(184,82,8,6,'#fff');box(208,82,8,6,'#fff');box(160,114,80,34,'#454');
+  box(170,60,60,44,'#343');box(174,44,14,18,'#343');box(212,44,14,18,'#343');box(182,82,36,20,'#222');box(184,72,8,6,'#fff');box(208,72,8,6,'#fff');box(160,104,80,30,'#454');
   text('● ПРЯМОЙ ЭФИР',96,44,12,'#f33');
-  let line='',y=168;for(const w of TV[night-1].slice(0,view.n|0).split(' ')){if((line+w).length>40){text(line,200,y,13);y+=15;line=''}line+=w+' '}text(line,200,y,13);
+  const news=night<7?RULES[night-1]:'Последняя ночь. Они знают все правила хуже вас. Откройте памятку и не спешите.';
+  let line='',y=154;for(const w of news.slice(0,view.n|0).split(' ')){if((line+w).length>40){text(line,200,y,13);y+=15;line=''}line+=w+' '}text(line,200,y,13);
  }else if(view.type==='shot'){
   box(0,0,400,260,view.t<6?'#fff':'#000');
   if(view.t>30&&view.p.fake)monster(view.p.form);
@@ -203,6 +211,7 @@ const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',Arr
 addEventListener('keydown',e=>{if(K[e.code]){e.preventDefault();keys.add(K[e.code])}if((e.code=='KeyE'||e.code=='Space')&&!e.repeat){e.preventDefault();act()}});
 addEventListener('keyup',e=>keys.delete(K[e.code]));
 for(const k of 'lurd'){const b=document.getElementById(k);b.onpointerdown=()=>keys.add(k);b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys.delete(k)}
+addEventListener('blur',()=>keys.clear());
 document.getElementById('a').onclick=e=>{e.target.blur();act()};
 reset();setInterval(()=>{update();draw()},1000/60);
 </script></body></html>
