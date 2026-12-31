@@ -12,7 +12,7 @@ button:disabled{opacity:.3} a{color:#888}
 <p>стрелки или WASD — идти, E или пробел — действие<br><a href="index.html">← вернуться на сайт</a></p>
 <script>
 const g=document.getElementById('c').getContext('2d'),T=document.getElementById('t'),CH=document.getElementById('ch'),PAD=document.getElementById('pad'),keys=new Set();
-const snd={knock:new Audio('udar.mp3'),die:new Audio('skrimer.mp3'),shot:new Audio('nozh.mp3')};snd.die.volume=.6;snd.knock.volume=.35;
+const snd={knock:new Audio('udar.mp3'),die:new Audio('skrimer.mp3'),shot:new Audio('drob.mp3')};snd.die.volume=.6;snd.knock.volume=.35;
 const play=a=>{a.currentTime=0;const p=a.play();if(p)p.catch(()=>{})};
 // имя, реплика, ответ настоящего, картинка, цвет на плане
 const POOL=[
@@ -26,9 +26,9 @@ const POOL=[
  ['sklizkiy_gad','Кто-то тихо скребётся внизу.','Молча смотрит на тебя.','sklizkiy-gad.jpg','#888']];
 const imgs={};for(const n of [...POOL.map(p=>p[3]),'pozhiratel.jpg','glaza.jpg']){imgs[n]=new Image();imgs[n].src=n}
 const CHECKS=['Глаза','Зубы','Руки','Вопрос'];
-const TV=['ЭФИР КОТОЗАЙЦЕВ. Аномалии стучат по ночам и притворяются людьми. Проверяйте ГЛАЗА и ЗУБЫ. Не уверены — не открывайте.',
- 'ЭФИР КОТОЗАЙЦЕВ. Смотрите на РУКИ: шесть пальцев не бывает у людей. У подделки ДВА признака из четырёх. Подделку можно ликвидировать.',
- 'ЭФИР КОТОЗАЙЦЕВ. Последняя ночь. ЗАДАЙТЕ ВОПРОС. Помните: ошибётесь с выстрелом, и погибнет человек.'];
+const TV=['ЭФИР КОТОЗАЙЦЕВ. У человека в зрачке ОДИН блик. У подделки ДВА. Красные прожилки это просто усталость.',
+ 'ЭФИР КОТОЗАЙЦЕВ. Считайте. Зубов сверху ВОСЕМЬ, пальцев ПЯТЬ. Щербинка и пластырь это нормально. Лишнее — нет.',
+ 'ЭФИР КОТОЗАЙЦЕВ. Подделка повторяет последнее слово. Человек может запинаться в начале. У подделки два признака из четырёх.'];
 // квартира 640x400: комнаты, коридор, двери
 const ROOMS=[['спальня',4,24,154,130],['жильцы',162,24,154,130],['жильцы',320,24,154,130],['жильцы',478,24,158,130],['коридор',4,166,632,62],['кухня',4,240,154,154],['гостиная',162,240,154,154],['ванная',320,240,154,154],['вход',478,240,158,154]];
 const WALK=[[12,40,150,144],[170,40,308,144],[328,40,466,144],[486,40,628,144],[12,174,628,218],[12,250,150,386],[170,250,308,386],[328,250,466,386],[486,250,628,386]];
@@ -39,13 +39,17 @@ const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
 let P,night,res,queue,guest,knockIn,view,seen,ammo,tick=0,cam={x:0,y:0};
 const say=m=>T.textContent=m;
 function choices(list){CH.replaceChildren(...list.map(([n,f,off])=>{const b=document.createElement('button');b.textContent=n;b.disabled=!!off;b.onclick=()=>{b.blur();f()};return b}));PAD.style.display=list.length?'none':''}
+let bag=[];
+const form=()=>{if(!bag.length)bag=[0,1,2,3,4,5].sort(()=>Math.random()-.5);return bag.pop()};
 function person(d,chance){
  const fake=Math.random()<chance,s=[0,1,2,3].sort(()=>Math.random()-.5);
- return{d,fake,signs:fake?s.slice(0,2):[],mon:fake&&Math.random()<.25?1+(Math.random()*2|0):0};
+ return{d,fake,signs:fake?s.slice(0,2):[],mon:fake&&Math.random()<.15,form:form(),
+  // безобидные странности людей, чтобы сбивать с толку
+  odd:[0,1,2,3].map(()=>Math.random()<.35)};
 }
 function reset(){
  night=1;P={x:80,y:100,m:false};view=null;
- res=[POOL[3],POOL[0]].map(d=>({d,fake:false,signs:[],mon:0}));startNight();
+ res=[POOL[3],POOL[0]].map(d=>({d,fake:false,signs:[],mon:false,form:0,odd:[]}));startNight();
 }
 function startNight(){
  const used=res.map(r=>r.d[0]);queue=POOL.filter(p=>!used.includes(p[0])).sort(()=>Math.random()-.5).slice(0,3);
@@ -67,7 +71,7 @@ function menu(left){
  const {p,inside}=view;
  choices([...CHECKS.map((n,i)=>[n,()=>{
    seen[i]=true;const bad=p.signs.includes(i);view.zoom=i<3&&!p.mon?i:-1;
-   say(p.mon?'Оно молчит и смотрит.':i==3?(bad?'«Я всегда был здесь. За твоей спиной».':p.d[2]):n+': '+(bad?'ЭТО НЕ НОРМАЛЬНО':'всё обычное.'));
+   say(p.mon?'Оно молчит и смотрит.':i==3?(bad?p.d[2].replace(/(\S+)».$/,'$1... $1».'):p.odd[3]?'«Э-э... '+p.d[2].slice(1):p.d[2]):n+': смотри внимательно.');
    menu(left-1);
   },!left||seen[i]]),
   ...(view.zoom>=0?[['Отойти',()=>{view.zoom=-1;menu(left)}]]:[]),
@@ -83,7 +87,7 @@ function kill(p,inside){
 }
 function decide(open){
  const p=guest;guest=null;knockIn=360;
- if(open&&p.mon){view={type:'scare'};choices([]);PAD.style.display='none';play(snd.die);say('');
+ if(open&&p.mon){view={type:'scare',p};choices([]);PAD.style.display='none';play(snd.die);say('');
   setTimeout(()=>{choices([['Начать заново',reset]]);say('Ты открыл дверь тому, что даже не притворялось.')},3000);return}
  close();
  if(open){if(res.length<SLOTS.length){res.push(p);say(p.d[0]+' заходит и идёт в комнату.')}else say('Мест нет.')}
@@ -133,26 +137,37 @@ function pic(n,maxW,maxH,cx,bottom){
  const im=imgs[n];if(!im.complete||!im.naturalWidth)return null;
  const k=Math.min(maxW/im.width,maxH/im.height),w=im.width*k,h=im.height*k;g.drawImage(im,cx-w/2,bottom-h,w,h);return{x:cx-w/2,y:bottom-h,w,h};
 }
-// крупный нарисованный кадр при проверке
-function closeup(i,bad){
+// крупный план: отличия мелкие, их надо разглядеть и посчитать
+function closeup(i,bad,odd){
  box(0,0,400,260,'#000');box(40,20,320,220,'#cbb');
- if(i===0)for(const x of [70,230]){box(x,100,100,50,bad?'#000':'#fff');if(bad){box(x+30,120,10,10,'#fff');box(x+66,120,10,10,'#fff')}else{box(x+36,108,28,34,'#553');box(x+44,116,12,18,'#000')}box(x,82,100,8,'#543')}
- if(i===1){box(80,80,240,110,'#311');const n=bad?20:8,w=228/n;for(let k=0;k<n;k++){const l=bad?36+(k*13)%26:26;box(86+k*w,82,w-2,l,'#eee');box(86+k*w,188-l,w-2,l,'#eee')}}
- if(i===2){const n=bad?7:4,w=180/n;for(let k=0;k<n;k++)box(110+k*w,bad?26:60,w-6,bad?150:110,'#a98');box(110,160,180,80,'#a98');box(72,170,40,30,'#a98')}
+ if(i===0)for(const x of [70,230]){box(x,100,100,50,'#eee');if(odd)for(let k=0;k<4;k++){box(x+4+k*5,112+k*7,16,1,'#b33');box(x+78-k*4,116+k*6,18,1,'#b33')}
+  box(x+34,104,32,42,'#653');box(x+42,113,16,24,'#000');box(x+45,117,4,4,'#fff');if(bad)box(x+52,129,3,3,'#fff');box(x,92,100,8,'#543')}
+ if(i===1){box(80,80,240,110,'#311');for(let row=0;row<2;row++){const n=bad&&!row?9:8,w=228/n;for(let k=0;k<n;k++)if(!(odd&&row&&k===2))box(86+k*w,row?158:82,w-3,30,'#eee')}}
+ if(i===2){const n=bad?5:4,w=150/n;for(let k=0;k<n;k++){const top=56+Math.abs(k-(n-1)/2)*11;box(125+k*w,top,w-5,170-top,'#a98');box(128+k*w,top+4,w-11,10,'#dcc')}
+  box(125,160,148,80,'#a98');box(86,150,42,24,'#a98');box(90,154,12,14,'#dcc');if(odd)box(125+w,92,w-5,12,'#edc')}
+}
+// истинный облик: у каждой аномалии свой
+function monster(f){
+ box(0,0,400,260,'#000');
+ if(f===0)pic('pozhiratel.jpg',400,260,200,260);
+ else if(f===1)pic('glaza.jpg',400,260,200,260);
+ else if(f===2){box(140,170,120,90,'#333');for(let a=0;a<8;a++)for(let b=0;b<9;b++){const v=Math.random()*230|0;box(136+a*16,30+b*16,16,16,`rgb(${v},${v},${v})`)}}
+ else if(f===3){for(let k=0;k<150;k++){const a=k*2.4+tick/40,r=(k%25)*4;box(200+Math.cos(a)*r,130+Math.sin(a*1.3)*r,14,14,k%3?'#555':'#999')}box(182,116,10,10,'#f22');box(214,116,10,10,'#f22')}
+ else if(f===4){box(176,20,48,240,'#242424');box(130,60,46,12,'#242424');box(224,60,46,12,'#242424');box(130,70,10,170,'#242424');box(260,70,10,170,'#242424');box(186,40,6,4,'#fff');box(208,40,6,4,'#fff');for(let k=0;k<12;k++)box(178+k*4,58+Math.abs(k-6)*-2,3,7,'#fff')}
+ else{box(110,40,180,200,'#2a2a2a');for(let k=0;k<14;k++){const x=128+(k*67)%140,y=56+(k*43)%160;box(x,y,20,12,'#eee');box(x+7+Math.sin(tick/20+k)*4,y+3,6,6,'#000')}}
 }
 // нарисованные персонажи (не фото людей) меняются прямо на картинке
 const DRAWN={'qwils.jpg':{eyes:[[.40,.21],[.47,.21]],mouth:[.44,.245]},'sklizkiy-gad.jpg':{eyes:[[.54,.38],[.70,.34]],mouth:[.67,.50]}};
 function face(v){
  const p=v.p;
- if(p.mon){box(0,0,400,260,'#000');pic(p.mon===1?'pozhiratel.jpg':'glaza.jpg',400,260,200,260);return}
+ if(p.mon){monster(p.form);return}
  const n=p.d[3],m=DRAWN[n];
- if(v.zoom>=0&&!m)return closeup(v.zoom,p.signs.includes(v.zoom));
+ if(v.zoom>=0&&(!m||v.zoom===2))return closeup(v.zoom,p.signs.includes(v.zoom),p.odd[v.zoom]);
  box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');
  const r=pic(n,250,236,200,260);
  if(!r||!m)return;
- if(seen[0]&&p.signs.includes(0))for(const [x,y] of m.eyes){box(r.x+x*r.w-4,r.y+y*r.h-4,8,8,'#f22')}
- if(seen[1]&&p.signs.includes(1))for(let k=0;k<7;k++)box(r.x+m.mouth[0]*r.w-18+k*5,r.y+m.mouth[1]*r.h,4,9,'#fff');
- if(seen[2]&&p.signs.includes(2))for(const x of [r.x-14,r.x+r.w-30])for(let k=0;k<6;k++)box(x+k*7,170,5,50,'#a99');
+ if(seen[0]&&p.signs.includes(0))for(const [x,y] of m.eyes)box(r.x+x*r.w-2,r.y+y*r.h-2,3,3,'#f22');
+ if(seen[1]&&p.signs.includes(1))for(const k of [-7,4])box(r.x+m.mouth[0]*r.w+k,r.y+m.mouth[1]*r.h,3,6,'#fff');
 }
 function draw(){
  if(!view)house();
@@ -167,10 +182,10 @@ function draw(){
   let line='',y=168;for(const w of TV[night-1].slice(0,view.n|0).split(' ')){if((line+w).length>40){text(line,200,y,13);y+=15;line=''}line+=w+' '}text(line,200,y,13);
  }else if(view.type==='shot'){
   box(0,0,400,260,view.t<6?'#fff':'#000');
-  if(view.t>30&&view.p.fake)pic('pozhiratel.jpg',400,220,200,230);
+  if(view.t>30&&view.p.fake)monster(view.p.form);
   if(view.t>30)text(view.p.fake?'АНОМАЛИЯ УНИЧТОЖЕНА':'ЭТО БЫЛ ЧЕЛОВЕК',200,250,16,view.p.fake?'#fff':'#f44');
  }else if(view.type==='scare'){
-  box(0,0,400,260,'#000');pic('pozhiratel.jpg',400,260+(tick%14)*4,200,260+(tick%14)*2);
+  g.save();const k=1+(tick%14)/30;g.translate(200,130);g.scale(k,k);g.translate(-200,-130);monster(view.p.form);g.restore();
  }else{box(0,0,400,260,'#000');text(view.text,200,135,18)}
  for(let b=0;b<260;b+=3)box(0,b,400,1,'rgba(0,0,0,.25)');
 }
