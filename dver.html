@@ -1,80 +1,169 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кто за дверью</title>
 <style>
-body{margin:0;background:#000;color:#eee;font-family:'Courier New',monospace;text-align:center;padding:8px}
-canvas{width:100%;max-width:420px;border:2px solid #777;image-rendering:pixelated}
-#t{max-width:420px;margin:10px auto;min-height:5.5em;white-space:pre-line}
-button{font:16px 'Courier New',monospace;background:#000;color:#eee;border:1px solid #eee;padding:12px 14px;margin:4px;cursor:pointer}
-button:disabled{opacity:.3}
-a{color:#888}
+body{margin:0;background:#000;color:#eee;font-family:'Courier New',monospace;text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+canvas{width:100%;max-width:800px;border:1px solid #777;image-rendering:pixelated}
+#t{min-height:3.2em;max-width:800px;margin:6px auto;padding:0 10px}
+button{font:16px 'Courier New',monospace;background:#000;color:#eee;border:1px solid #eee;padding:11px 16px;margin:3px;touch-action:none}
+button:disabled{opacity:.3} a{color:#888}
 </style></head><body>
-<div id="top"></div><canvas id="c" width="140" height="150"></canvas><div id="t"></div><div id="b"></div>
-<p><a href="index.html">← вернуться на сайт</a></p>
+<canvas id="c" width="400" height="260"></canvas><div id="t"></div><div id="ch"></div>
+<div id="pad"><button id="l">◄</button><button id="u">▲</button><button id="d">▼</button><button id="r">►</button><br><button id="a">ДЕЙСТВИЕ</button></div>
+<p>стрелки или WASD — идти, E или пробел — действие<br><a href="index.html">← вернуться на сайт</a></p>
 <script>
-const g=document.getElementById('c').getContext('2d'),T=document.getElementById('t'),B=document.getElementById('b'),TOP=document.getElementById('top');
-// имя, что говорит, ответ человека «где ты был?», внешность
-const WHO=[
- ['Максим','«Открой, это я. Холодно тут».','«В поле гулял, потом домой».','boy'],
- ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','ears'],
- ['sklizkiy_gad','Кто-то тихо скребётся внизу.','Смотрит на тебя и моргает.','pet'],
- ['Боец Котозайцев','«Отряд. Проверка дома».','«Зачищал спортзал».','army'],
- ['Учёный','«У меня есть данные об аномалиях. Впусти».','«В лаборатории, как всегда».','lab'],
- ['Лучший друг','«Ты чего? Пошли кушать!»','«Играл в комп. Ещё одну катку!»','friend']];
-// признаки подделки
-const CHECK=[['Глаза','Глаза обычные.','В глазах две белые точки и ничего больше.'],['Тень','Тень на месте.','Тени нет.'],['Вопрос','','«Я... всегда был здесь. За твоей спиной».']];
-let night,visit,queue,v,fake,signs,checks,alive,bad;
-function px(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
-function draw(look,dots,noShadow){
- px(0,0,140,150,'#111');px(20,5,100,140,'#2b2b2b');
- if(!look)return px(108,75,6,6,'#aaa');
- if(!noShadow)px(36,136,68,7,'#000');
- if(look=='pet'){px(48,100,44,34,'#888');px(52,76,36,30,'#999');px(42,80,10,34,'#777');px(88,80,10,34,'#777');eyes(60,70,88,dots);return}
- if(look=='face'){px(40,20,60,62,'#fff');eyes(54,76,42,true);px(56,58,28,18,'#000');px(48,82,44,56,'#222');return}
- px(48,72,44,46,look=='lab'?'#ddd':look=='army'?'#343':look=='ears'?'#255':'#223');px(38,76,10,36,'#333');px(92,76,10,36,'#333');px(52,118,14,20,'#111');px(74,118,14,20,'#111');
- px(52,36,36,36,'#cbb');px(50,30,40,12,look=='ears'?'#111':'#543');
- if(look=='ears'){px(48,10,10,24,'#111');px(82,10,10,24,'#111');px(46,42,8,60,'#111');px(86,42,8,60,'#111')}
- if(look=='army'){px(48,26,44,16,'#232');px(50,18,9,9,'#232');px(81,18,9,9,'#232');px(52,58,36,14,'#222')}
- if(look=='friend')px(58,82,24,24,'#a22');
- eyes(58,76,48,dots);if(look!='army')px(62,62,16,3,'#522');
+const g=document.getElementById('c').getContext('2d'),T=document.getElementById('t'),CH=document.getElementById('ch'),PAD=document.getElementById('pad'),keys=new Set();
+const imgs={};for(const n of ['pozhiratel','glaza']){imgs[n]=new Image();imgs[n].src=n+'.jpg'}
+const snd={knock:new Audio('udar.mp3'),die:new Audio('skrimer.mp3')};snd.die.volume=.6;snd.knock.volume=.35;
+const play=a=>{a.currentTime=0;const p=a.play();if(p)p.catch(()=>{})};
+// имя, реплика, ответ человека, цвет одежды, волосы, особенность
+const POOL=[
+ ['Максим','«Открой, это я. Холодно тут».','«Гулял в поле».','#223','#543',''],
+ ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','#255','#111','ears'],
+ ['Боец Котозайцев','«Отряд. Проверка дома».','«Зачищал спортзал».','#343','#232','helm'],
+ ['Сосед','«У меня свет погас. Пустишь?»','«Чинил пробки».','#543','#777',''],
+ ['Почтальон','«Вам письмо. Ночное».','«Разносил письма».','#347','#321','cap'],
+ ['Врач','«Я на вызов. Кому тут плохо?»','«На дежурстве».','#ddd','#432',''],
+ ['Бабушка','«Внучек, я пирожки принесла».','«Пекла пирожки».','#636','#ccc',''],
+ ['Электрик','«Проверка проводки».','«На подстанции».','#764','#111','cap']];
+const CHECKS=['Глаза','Зубы','Руки','Вопрос'];
+const TV=['ЭФИР КОТОЗАЙЦЕВ. Аномалии стучат по ночам и притворяются людьми. Смотрите на ГЛАЗА: белые точки в черноте. Считайте ЗУБЫ: у подделки их слишком много.',
+ 'ЭФИР КОТОЗАЙЦЕВ. Новое: смотрите на РУКИ. Шесть пальцев — не человек. У подделки всегда ДВА признака из четырёх. Жильцов тоже можно проверить и выгнать.',
+ 'ЭФИР КОТОЗАЙЦЕВ. Последняя ночь. ЗАДАЙТЕ ВОПРОС. Подделка путается. Если за дверью то, что и не похоже на человека, просто не открывайте.'];
+// проходимые участки дома
+const WALK=[[12,45,118,118],[142,45,253,118],[277,45,388,118],[56,110,86,160],[183,110,213,160],[318,110,348,160],[12,150,388,170],[70,160,100,200],[290,160,320,200],[12,190,190,240],[212,190,388,240]];
+const SLOTS=[[175,70],[225,70],[310,70],[355,70],[175,105],[355,105]];
+const free=(x,y)=>WALK.some(r=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3]);
+let P,night,res,queue,guest,knockIn,view,seen,checks,tick=0,msg;
+const say=m=>T.textContent=m;
+function choices(list){CH.replaceChildren(...list.map(([n,f,off])=>{const b=document.createElement('button');b.textContent=n;b.disabled=!!off;b.onclick=()=>{b.blur();f()};return b}));PAD.style.display=list.length?'none':''}
+function person(base,fakeChance){
+ const fake=Math.random()<fakeChance,s=[0,1,2,3].sort(()=>Math.random()-.5);
+ return{d:base,fake,signs:fake?s.slice(0,2):[],mon:fake&&Math.random()<.35?1+(Math.random()*3|0):0};
 }
-function eyes(a,b,y,dots){for(const x of [a,b]){px(x,y,8,6,dots?'#000':'#fff');px(x+3,y+2,2,2,dots?'#fff':'#000')}}
-function ask(list){B.replaceChildren(...list.map(([name,fn,off])=>{const b=document.createElement('button');b.textContent=name;b.disabled=!!off;b.onclick=fn;return b}))}
-function head(){TOP.textContent=`Ночь ${night}/3 · жильцов в доме: ${alive} · проверок: ${checks}`}
-function start(){night=1;alive=3;bad=0;draw();TOP.textContent='';T.textContent='КТО ЗА ДВЕРЬЮ\nНочью стучат. Аномалии умеют притворяться знакомыми. Проверяй и решай, кого впустить.\nУ подделки есть хотя бы два признака.';ask([['Начать ночь',newNight]])}
-function newNight(){visit=0;queue=[...WHO].sort(()=>Math.random()-.5).slice(0,4);knock()}
-function knock(){
- if(visit>=queue.length)return morning();
- v=queue[visit];fake=Math.random()<.45;checks=2;
- const a=[0,1,2].sort(()=>Math.random()-.5);signs=fake?[a[0],a[1]]:[];
- draw();head();T.textContent='Тук. Тук. Тук.';ask([['Посмотреть в глазок',peek]]);
+function reset(){
+ night=1;P={x:60,y:80,m:false};view=null;
+ res=[{d:['Лучший друг','«Сегодня как-то тихо...»','«Играл в комп».','#a22','#543','']},{d:['Учёный','«Я записываю всё, что вижу».','«Изучал аномалии».','#ddd','#211','']}].map(r=>({...r,fake:false,signs:[],mon:0}));
+ startNight();
 }
-function peek(msg){
- draw(v[3],false,false);T.textContent=v[0]+': '+v[1];menu();
+function startNight(){
+ const used=res.map(r=>r.d[0]);queue=POOL.filter(p=>!used.includes(p[0])).sort(()=>Math.random()-.5).slice(0,3);
+ guest=null;knockIn=500;checks=3;view=null;choices([]);say(`Ночь ${night}. Посмотри телевизор на кухне, потом жди стука.`);
 }
-function menu(){
- head();ask([...CHECK.map((c,i)=>[c[0],()=>check(i),!checks]),['ВПУСТИТЬ',()=>decide(true)],['НЕ ОТКРЫВАТЬ',()=>decide(false)]]);
+function close(){view=null;choices([])}
+const spot=()=>{
+ const near=(x,y,r=30)=>Math.hypot(P.x-x,P.y-y)<r;
+ if(near(345,230,40))return'door';
+ if(near(50,205,40))return'tv';
+ if(near(45,70,38))return'bed';
+ return res.find((r,i)=>near(...SLOTS[i]));
+};
+function act(){
+ if(view)return;const s=spot();if(!s)return;
+ for(const a of Object.values(snd))a.load();
+ if(s==='tv'){view={type:'tv',n:0};say('');choices([['Выключить',()=>{close();say('Телевизор погас.')}]])}
+ else if(s==='door'){
+  if(!guest)return say('В глазке пусто. Только темнота.');
+  seen={};look(guest,false);
+ }else if(s==='bed'){
+  if(queue.length||guest)return say('Рано спать. Ещё будут стучать.');
+  morning();
+ }else{if(checks<=0)return say('Жильцы устали от проверок. До следующей ночи.');seen={};look(s,true)}
 }
-let seen={};
-function check(i){
- checks--;const s=signs.includes(i);
- if(i==0)seen.d=s;if(i==1)seen.n=s;
- draw(v[3],seen.d,seen.n);
- T.textContent=s?CHECK[i][2]:(i==2?v[2]:CHECK[i][1]);menu();
+function look(p,inside){
+ view={type:'face',p,inside};say(p.mon?'...':p.d[0]+': '+p.d[1]);menu(2);
+}
+function menu(left){
+ const {p,inside}=view;
+ choices([...CHECKS.map((n,i)=>[n,()=>{
+   seen[i]=true;const bad=p.signs.includes(i);
+   say(p.mon?'Оно молчит и смотрит.':i==3?(bad?'«Я всегда был здесь. За твоей спиной».':p.d[2]):n+': '+(bad?'что-то не так...':'всё обычное.'));
+   menu(left-1);
+  },!left||seen[i]]),
+  inside?['Выгнать',()=>{res.splice(res.indexOf(p),1);checks--;close();say(p.fake?'Это была подделка! Дом стал безопаснее.':'Это был настоящий человек. Он ушёл в ночь...')}]:['ВПУСТИТЬ',()=>decide(true)],
+  inside?['Оставить',()=>{checks--;close();say('Ты оставил всё как есть.')}]:['НЕ ОТКРЫВАТЬ',()=>decide(false)]]);
 }
 function decide(open){
- seen={};let msg;
- if(open&&fake){alive--;bad++;draw('face',true,true);msg='Это был не '+v[0]+'. Одного жильца утром не нашли.'}
- else if(open){draw(v[3]);msg=v[0]+' заходит и благодарит тебя.'}
- else{draw();msg=fake?'За дверью кто-то долго смеётся, потом уходит. Ты всё сделал правильно.':'Это был настоящий '+v[0]+'. Шаги уходят в темноту...';if(!fake)bad++}
- visit++;head();T.textContent=msg;
- if(!alive)return ask([['Дом опустел. Заново',start]]);
- ask([['Дальше',knock]]);
+ const p=guest;guest=null;knockIn=360;
+ if(open&&p.mon){view={type:'scare'};choices([]);PAD.style.display='none';play(snd.die);say('');
+  setTimeout(()=>{choices([['Начать заново',reset]]);say('Ты открыл дверь тому, что даже не притворялось.')},3000);return}
+ close();
+ if(open){if(res.length<6){res.push(p);say(p.d[0]+' заходит и идёт в комнату.')}else say('Мест нет. '+p.d[0]+' уходит.')}
+ else say(p.fake?'За дверью долго смеются, потом тишина.':'Шаги уходят в темноту. Кажется, это был человек...');
 }
 function morning(){
- draw();TOP.textContent='';
- if(night<3){T.textContent='Наступило утро. Жильцов в доме: '+alive;night++;ask([['Следующая ночь',newNight]]);return}
- T.textContent=bad<=2?'Три ночи позади. Отряд Котозайцев говорит: «Хорошая работа».':'Ты дожил до утра. Но точно ли все в доме люди?';
- ask([['Играть заново',start]]);
+ const fakes=res.filter(r=>r.fake).length,humans=res.filter(r=>!r.fake);
+ let lost=null;if(fakes&&humans.length){lost=humans[Math.random()*humans.length|0];res.splice(res.indexOf(lost),1)}
+ const report=lost?`Утро. Пропал жилец: ${lost.d[0]}. Среди вас кто-то чужой.`:'Утро. Все на месте.';
+ view={type:'card',text:''};say(report);
+ const left=res.filter(r=>!r.fake).length;
+ if(!left){view.text='ДОМ ОПУСТЕЛ';return choices([['Начать заново',reset]])}
+ if(night==3){view.text=fakes?'ТЫ ВЫЖИЛ. НО ОДИН ЛИ?':'КОТОЗАЙЦЫ: ХОРОШАЯ РАБОТА';return choices([['Играть заново',reset]])}
+ view.text='УТРО';choices([['Следующая ночь',()=>{night++;startNight()}]]);
 }
-start();
+function update(){
+ tick++;if(view){if(view.type==='tv')view.n+=.7;return}
+ const dx=(keys.has('r')-keys.has('l'))*2,dy=(keys.has('d')-keys.has('u'))*2,x=P.x,y=P.y;
+ if(free(P.x+dx,P.y))P.x+=dx;if(free(P.x,P.y+dy))P.y+=dy;P.m=x!=P.x||y!=P.y;
+ if(!guest&&queue.length&&--knockIn<=0){guest=person(queue.pop(),.5);play(snd.knock);say('Тук. Тук. Тук. Кто-то у входной двери.')}
+}
+function box(a,b,w,h,c){g.fillStyle=c;g.fillRect(Math.round(a),Math.round(b),w,h)}
+function text(s,x,y,n,c='#fff'){g.fillStyle=c;g.textAlign='center';g.font='bold '+n+'px monospace';g.fillText(s,x,y)}
+function man(o,shirt){
+ const st=o.m?Math.floor(tick/8)%2:-1,a=o.x,b=o.y,l=st==0?3:0,r=st==1?3:0;
+ box(a-6,b-16,12,4,'#444');box(a-6,b-12,12,8,'#ddd');box(a-4,b-10,2,2,'#000');box(a+2,b-10,2,2,'#000');
+ box(a-8,b-4,16,11,shirt);box(a-11,b-3+l-r,3,9,shirt);box(a+8,b-3+r-l,3,9,shirt);box(a-6,b+7,5,8-l,'#777');box(a+1,b+7,5,8-r,'#777');
+}
+function house(){
+ box(0,0,400,260,'#000');
+ for(const [x,y,w,h] of [[4,30,126,100],[134,30,127,100],[266,30,130,100],[4,142,392,40],[4,188,196,66],[204,188,192,66],[50,126,42,20],[177,126,42,20],[312,126,42,20],[64,178,42,14],[284,178,42,14]])
+  for(let a=0;a<w;a+=14)for(let b=0;b<h;b+=14)box(x+a,y+b,Math.min(14,w-a),Math.min(14,h-b),(a+b)/14%2?'#191919':'#2b2b2b');
+ box(18,40,34,48,'#888');box(21,43,28,11,'#eee'); // кровать
+ box(150,40,30,20,'#666');box(350,40,34,20,'#666');
+ box(22,196,40,26,'#888');box(26,199,32,19,view?'#fff':tick%20<10?'#ddd':'#999'); // телевизор
+ box(120,215,50,24,'#999'); // стол
+ box(340,192,36,58,'#bbb');box(344,196,28,50,'#333');box(356,212,4,4,guest&&tick%30<15?'#f22':'#fff');
+ text('спальня',65,27,11);text('жильцы',197,27,11);text('жильцы',330,27,11);text('кухня',100,184,10);text('вход',260,184,10);
+ res.forEach((r,i)=>man({x:SLOTS[i][0],y:SLOTS[i][1]},r.d[3]));
+ man(P,'#eee');
+ const s=spot();if(s)text(s==='tv'?'телек':s==='door'?'глазок':s==='bed'?'спать':s.d[0],P.x,P.y-22,10);
+ if(guest)text('СТУЧАТ!',358,188,11,'#f44');
+ text(`Ночь ${night}/3  людей и гостей в доме: ${res.length}`,200,14,12);
+}
+function face(p){
+ const [,,,shirt,hair,extra]=p.d,has=i=>seen[i]&&p.signs.includes(i);
+ box(0,0,400,260,'#222');box(60,0,8,260,'#333');box(330,0,8,260,'#333');
+ if(p.mon===1){box(150,180,100,80,'#444');for(let a=0;a<8;a++)for(let b=0;b<9;b++){const v=Math.random()*230|0;box(136+a*16,40+b*16,16,16,`rgb(${v},${v},${v})`)}return}
+ if(p.mon){const im=imgs[p.mon===2?'pozhiratel':'glaza'];box(0,0,400,260,'#000');if(im.complete&&im.naturalWidth){const k=Math.min(400/im.width,260/im.height);g.drawImage(im,200-im.width*k/2,130-im.height*k/2,im.width*k,im.height*k)}return}
+ box(110,196,180,70,shirt);box(176,176,48,24,'#cbb');box(140,50,120,134,'#cbb');box(132,34,136,34,hair);box(132,60,14,60,hair);box(254,60,14,60,hair);
+ if(extra==='ears'){box(140,0,24,40,hair);box(236,0,24,40,hair)}
+ if(extra==='helm'){box(128,28,144,36,'#232');box(136,8,22,22,'#232');box(242,8,22,22,'#232')}
+ if(extra==='cap'){box(130,30,140,26,shirt);box(120,52,160,8,'#111')}
+ for(const x of [160,216]){box(x,96,24,14,has(0)?'#000':'#fff');box(x+9,100,6,6,has(0)?'#fff':'#000')}
+ box(195,112,10,26,'#a99');
+ if(seen[1]){box(166,146,68,26,'#311');for(let i=0;i<(has(1)?14:6);i++){const w=has(1)?5:11;box(167+i*w,146,w-1,has(1)?13:9,'#eee');if(has(1))box(167+i*w,161,w-1,11,'#eee')}}
+ else box(176,154,48,6,'#633');
+ if(seen[2])for(const x of [62,284]){box(x,205,54,45,'#cbb');const n=has(2)?6:4,w=54/n;for(let i=0;i<n;i++)box(x+i*w,has(2)?155:178,w-3,has(2)?52:29,'#cbb');box(x<200?x+54:x-10,215,10,26,'#cbb')}
+}
+function draw(){
+ if(!view)house();
+ else if(view.type==='face'){
+  face(view.p);
+  if(!view.inside){g.save();g.fillStyle='#000';g.beginPath();g.rect(0,0,400,260);g.arc(200,130,128,0,7,true);g.fill();g.strokeStyle='#777';g.lineWidth=6;g.beginPath();g.arc(200,130,128,0,7);g.stroke();g.restore()}
+  text(view.p.mon?'???':view.p.d[0],200,252,14);
+ }else if(view.type==='tv'){
+  box(0,0,400,260,'#111');box(20,14,360,232,'#999');box(30,24,340,212,'#000');
+  box(170,70,60,44,'#343');box(174,54,14,18,'#343');box(212,54,14,18,'#343');box(182,92,36,20,'#222');box(184,82,8,6,'#fff');box(208,82,8,6,'#fff');box(160,114,80,34,'#454');
+  text('● ПРЯМОЙ ЭФИР',96,44,12,'#f33');
+  let line='',y=168;for(const w of TV[night-1].slice(0,view.n|0).split(' ')){if((line+w).length>40){text(line,200,y,13);y+=15;line=''}line+=w+' '}text(line,200,y,13);
+ }else if(view.type==='scare'){
+  box(0,0,400,260,'#000');const im=imgs.pozhiratel,h=260*(1+(tick%14)/20),w=h*.78;if(im.complete&&im.naturalWidth)g.drawImage(im,200-w/2,130-h/2,w,h);
+ }else{box(0,0,400,260,'#000');text(view.text,200,135,18)}
+ for(let b=0;b<260;b+=3)box(0,b,400,1,'rgba(0,0,0,.3)');
+}
+const K={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{if(K[e.code]){e.preventDefault();keys.add(K[e.code])}if((e.code=='KeyE'||e.code=='Space')&&!e.repeat){e.preventDefault();act()}});
+addEventListener('keyup',e=>keys.delete(K[e.code]));
+for(const k of 'lurd'){const b=document.getElementById(k);b.onpointerdown=()=>keys.add(k);b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys.delete(k)}
+document.getElementById('a').onclick=e=>{e.target.blur();act()};
+reset();setInterval(()=>{update();draw()},1000/60);
 </script></body></html>
