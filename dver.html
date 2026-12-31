@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кто за дверью</title>
+<style>
+body{margin:0;background:#000;color:#eee;font-family:'Courier New',monospace;text-align:center;padding:8px}
+canvas{width:100%;max-width:420px;border:2px solid #777;image-rendering:pixelated}
+#t{max-width:420px;margin:10px auto;min-height:5.5em;white-space:pre-line}
+button{font:16px 'Courier New',monospace;background:#000;color:#eee;border:1px solid #eee;padding:12px 14px;margin:4px;cursor:pointer}
+button:disabled{opacity:.3}
+a{color:#888}
+</style></head><body>
+<div id="top"></div><canvas id="c" width="140" height="150"></canvas><div id="t"></div><div id="b"></div>
+<p><a href="index.html">← вернуться на сайт</a></p>
+<script>
+const g=document.getElementById('c').getContext('2d'),T=document.getElementById('t'),B=document.getElementById('b'),TOP=document.getElementById('top');
+// имя, что говорит, ответ человека «где ты был?», внешность
+const WHO=[
+ ['Максим','«Открой, это я. Холодно тут».','«В поле гулял, потом домой».','boy'],
+ ['Qwils','«Мне нужно переждать ночь».','«Шла туда, где кому-то страшно».','ears'],
+ ['sklizkiy_gad','Кто-то тихо скребётся внизу.','Смотрит на тебя и моргает.','pet'],
+ ['Боец Котозайцев','«Отряд. Проверка дома».','«Зачищал спортзал».','army'],
+ ['Учёный','«У меня есть данные об аномалиях. Впусти».','«В лаборатории, как всегда».','lab'],
+ ['Лучший друг','«Ты чего? Пошли кушать!»','«Играл в комп. Ещё одну катку!»','friend']];
+// признаки подделки
+const CHECK=[['Глаза','Глаза обычные.','В глазах две белые точки и ничего больше.'],['Тень','Тень на месте.','Тени нет.'],['Вопрос','','«Я... всегда был здесь. За твоей спиной».']];
+let night,visit,queue,v,fake,signs,checks,alive,bad;
+function px(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function draw(look,dots,noShadow){
+ px(0,0,140,150,'#111');px(20,5,100,140,'#2b2b2b');
+ if(!look)return px(108,75,6,6,'#aaa');
+ if(!noShadow)px(36,136,68,7,'#000');
+ if(look=='pet'){px(48,100,44,34,'#888');px(52,76,36,30,'#999');px(42,80,10,34,'#777');px(88,80,10,34,'#777');eyes(60,70,88,dots);return}
+ if(look=='face'){px(40,20,60,62,'#fff');eyes(54,76,42,true);px(56,58,28,18,'#000');px(48,82,44,56,'#222');return}
+ px(48,72,44,46,look=='lab'?'#ddd':look=='army'?'#343':look=='ears'?'#255':'#223');px(38,76,10,36,'#333');px(92,76,10,36,'#333');px(52,118,14,20,'#111');px(74,118,14,20,'#111');
+ px(52,36,36,36,'#cbb');px(50,30,40,12,look=='ears'?'#111':'#543');
+ if(look=='ears'){px(48,10,10,24,'#111');px(82,10,10,24,'#111');px(46,42,8,60,'#111');px(86,42,8,60,'#111')}
+ if(look=='army'){px(48,26,44,16,'#232');px(50,18,9,9,'#232');px(81,18,9,9,'#232');px(52,58,36,14,'#222')}
+ if(look=='friend')px(58,82,24,24,'#a22');
+ eyes(58,76,48,dots);if(look!='army')px(62,62,16,3,'#522');
+}
+function eyes(a,b,y,dots){for(const x of [a,b]){px(x,y,8,6,dots?'#000':'#fff');px(x+3,y+2,2,2,dots?'#fff':'#000')}}
+function ask(list){B.replaceChildren(...list.map(([name,fn,off])=>{const b=document.createElement('button');b.textContent=name;b.disabled=!!off;b.onclick=fn;return b}))}
+function head(){TOP.textContent=`Ночь ${night}/3 · жильцов в доме: ${alive} · проверок: ${checks}`}
+function start(){night=1;alive=3;bad=0;draw();TOP.textContent='';T.textContent='КТО ЗА ДВЕРЬЮ\nНочью стучат. Аномалии умеют притворяться знакомыми. Проверяй и решай, кого впустить.\nУ подделки есть хотя бы два признака.';ask([['Начать ночь',newNight]])}
+function newNight(){visit=0;queue=[...WHO].sort(()=>Math.random()-.5).slice(0,4);knock()}
+function knock(){
+ if(visit>=queue.length)return morning();
+ v=queue[visit];fake=Math.random()<.45;checks=2;
+ const a=[0,1,2].sort(()=>Math.random()-.5);signs=fake?[a[0],a[1]]:[];
+ draw();head();T.textContent='Тук. Тук. Тук.';ask([['Посмотреть в глазок',peek]]);
+}
+function peek(msg){
+ draw(v[3],false,false);T.textContent=v[0]+': '+v[1];menu();
+}
+function menu(){
+ head();ask([...CHECK.map((c,i)=>[c[0],()=>check(i),!checks]),['ВПУСТИТЬ',()=>decide(true)],['НЕ ОТКРЫВАТЬ',()=>decide(false)]]);
+}
+let seen={};
+function check(i){
+ checks--;const s=signs.includes(i);
+ if(i==0)seen.d=s;if(i==1)seen.n=s;
+ draw(v[3],seen.d,seen.n);
+ T.textContent=s?CHECK[i][2]:(i==2?v[2]:CHECK[i][1]);menu();
+}
+function decide(open){
+ seen={};let msg;
+ if(open&&fake){alive--;bad++;draw('face',true,true);msg='Это был не '+v[0]+'. Одного жильца утром не нашли.'}
+ else if(open){draw(v[3]);msg=v[0]+' заходит и благодарит тебя.'}
+ else{draw();msg=fake?'За дверью кто-то долго смеётся, потом уходит. Ты всё сделал правильно.':'Это был настоящий '+v[0]+'. Шаги уходят в темноту...';if(!fake)bad++}
+ visit++;head();T.textContent=msg;
+ if(!alive)return ask([['Дом опустел. Заново',start]]);
+ ask([['Дальше',knock]]);
+}
+function morning(){
+ draw();TOP.textContent='';
+ if(night<3){T.textContent='Наступило утро. Жильцов в доме: '+alive;night++;ask([['Следующая ночь',newNight]]);return}
+ T.textContent=bad<=2?'Три ночи позади. Отряд Котозайцев говорит: «Хорошая работа».':'Ты дожил до утра. Но точно ли все в доме люди?';
+ ask([['Играть заново',start]]);
+}
+start();
+</script></body></html>
